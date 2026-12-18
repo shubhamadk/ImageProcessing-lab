@@ -1,0 +1,89 @@
+# Region growing
+
+## The idea in plain words
+
+Instead of looking for boundaries, region growing looks for the inside of a region. Choose a seed pixel in the object. Then look at its neighbours: any whose gray level is close enough to the seed's joins the region, and its own neighbours are examined in turn. The region grows outward until no neighbour passes the test. It is like pouring paint on the seed and letting it spread until it meets something too different.
+
+## A picture to look at
+
+Picture the gray levels as a map. The seed sits in a plateau of similar values; the region fills the plateau and stops at the cliffs.
+
+## Definition and formula
+
+$$\text{add a neighbour } p \text{ if } |f(p) - f(\text{seed})| \le T$$
+
+The seed's gray level is the reference for every pixel, so the region cannot drift gradually into a different brightness. Neighbours are the 4 or 8 pixels around each member (the connectivity). The algorithm uses a stack or queue of pixels waiting to be examined, and stops when it is empty.
+
+## A worked example
+
+Gray levels of a 5 × 5 image. The object has values near 50 and the background near 120, and the object has a narrow link that runs diagonally. Seed at $(0, 0)$ with value 50, tolerance $T = 6$:
+
+Gray levels
+
+```text
+ 50  52  51 120 120
+ 49  53 120 118 121
+ 51 120  54  55 119
+120 118  56  57 117
+121 119 120  58 116
+```
+
+A pixel joins if its value is between 44 and 56.
+
+4-connected result (6 pixels)
+
+```text
+###..
+##...
+#....
+.....
+.....
+```
+
+8-connected result (9 pixels)
+
+```text
+###..
+##...
+#.##.
+..#..
+.....
+```
+
+Both grow through the top-left block. The 4-connected region stops there, because the block of values near 55 further down and to the right is joined to it only through a corner pixel (row 1, column 1 and row 2, column 2 touch diagonally). With 8-connectivity the corner step is allowed, and three more pixels (rows 2 and 3, columns 2 and 3 with values 54, 55 and 56) join the region, for 9 pixels against 6.
+
+## Effect on noise, detail and edges
+
+- **Noise.** Noise inside the object can stop the growth or leave holes; smooth first.
+- **Fine detail.** The region follows all pixels within the tolerance, however fine.
+- **Edges.** The region stops at an edge larger than $T$, and leaks through any gap where the gray level changes slowly.
+
+## When to use it, and common mistakes
+
+Use it to extract one connected region when you can say where it is, such as a tumour in a scan.
+
+Common mistakes:
+
+- Choosing a seed on a noisy or atypical pixel. Everything is compared with its value.
+- A tolerance that is too large, which makes the region leak into the background.
+- Forgetting the connectivity, which can change the result a lot.
+
+## Python code
+
+```python
+from collections import deque
+seed_val = int(img[sy, sx])
+region = np.zeros(img.shape, bool); region[sy, sx] = True
+q = deque([(sy, sx)])
+while q:
+    y, x = q.popleft()
+    for dy in (-1, 0, 1):
+        for dx in (-1, 0, 1):
+            ny, nx = y + dy, x + dx
+            if 0 <= ny < h and 0 <= nx < w and not region[ny, nx] and abs(int(img[ny, nx]) - seed_val) <= T:
+                region[ny, nx] = True; q.append((ny, nx))
+```
+
+## Try it in the lab
+
+<TryIt method="region-growing" params={{seedX: 120, seedY: 130, T: 25}} sample="strong-edges" label="Grow a region from inside the disc" />

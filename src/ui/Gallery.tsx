@@ -38,21 +38,22 @@ function Tile({ meta, state, image, onOpen }: { meta: MethodMeta; state: TileSta
   );
 }
 
-export function Gallery({ family, image, border, onOpen }: { family: string; image: GrayImage; border: BorderMode; onOpen(id: string): void }) {
+export function Gallery({ family, image, border, onOpen, note }: { family: string; image: GrayImage; border: BorderMode; onOpen(id: string): void; note?: string }) {
   const metas = useMemo(() => methodsInFamily(family), [family]);
   const tiles = useGallery(image, metas, border);
   return (
     <section aria-labelledby="gallery-title">
       <h2 id="gallery-title">{familyLabels[family] ?? family}</h2>
       <p className={styles.intro}>Every method in this family applied to your image with its default settings. Choose one to see it large and change its settings.</p>
+      {note && <p className={styles.intro} role="note">{note}</p>}
       <ul className={styles.grid}>
         <li className={styles.tile}>
           <div className={styles.open}>
             <div className={styles.picture} style={{ aspectRatio: `${image.width} / ${image.height}` }}>
               <ImageCanvas data={image.data} width={image.width} height={image.height} label="Original image" zoom="fit" />
             </div>
-            <span className={styles.name}>Original</span>
-            <span className={styles.summary}>The image before any method is applied.</span>
+            <span className={styles.name}>Input</span>
+            <span className={styles.summary}>The image the methods below are applied to.</span>
           </div>
         </li>
         {metas.map((m) => <Tile key={m.id} meta={m} state={tiles[m.id]} image={image} onOpen={() => onOpen(m.id)} />)}

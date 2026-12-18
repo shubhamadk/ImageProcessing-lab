@@ -54,3 +54,25 @@ test('theme toggle persists the choice', async ({ page }) => {
   await page.reload();
   expect(await page.evaluate(() => document.documentElement.dataset.theme)).toBe(chosen);
 });
+
+test('binary methods show the thresholding step, and the grid editor reruns the method', async ({ page }) => {
+  await page.goto('/#/lab?method=erosion&sample=low-contrast');
+  await expect(page.getByRole('heading', { name: 'Erosion', level: 2 })).toBeVisible();
+  await expect(page.getByText(/Step 1\./)).toBeVisible();
+  await page.getByLabel('Structuring element').selectOption('custom');
+  await page.getByRole('button', { name: 'Row 1, column 1: background' }).click();
+  await expect(page.getByRole('img', { name: 'Result image, right of the divider' })).toBeVisible();
+});
+
+test('spectrum and Hough show their extra information', async ({ page }) => {
+  await page.goto('/#/lab?method=spectrum-magnitude&sample=periodic-noise');
+  await expect(page.getByText(/Zero-padded to 512 × 512/)).toBeVisible({ timeout: 15000 });
+  await page.goto('/#/lab?method=hough-lines&sample=strong-edges');
+  await expect(page.getByRole('img', { name: /Hough accumulator/ })).toBeVisible({ timeout: 20000 });
+});
+
+test('coding lab computes Huffman codes for a typed table', async ({ page }) => {
+  await page.goto('/#/lab?view=coding&sample=binary-shapes');
+  await expect(page.getByText('Pixels (M × N)')).toBeVisible();
+  await expect(page.getByText('2.200 bits per symbol').first()).toBeVisible();
+});

@@ -406,6 +406,226 @@ export const theoryEntries: TheoryEntry[] = [
     "kind": "topic"
   },
   {
+    "id": "unit5/boundary-extraction",
+    "title": "Boundary extraction",
+    "unit": 5,
+    "keywords": [
+      "boundary",
+      "outline",
+      "contour",
+      "morphology"
+    ],
+    "kind": "topic"
+  },
+  {
+    "id": "unit5/connected-components",
+    "title": "Connected components",
+    "unit": 5,
+    "keywords": [
+      "connected components",
+      "labeling",
+      "4-connected",
+      "8-connected",
+      "connectivity",
+      "counting"
+    ],
+    "kind": "topic"
+  },
+  {
+    "id": "unit5/convex-hull",
+    "title": "Convex hull",
+    "unit": 5,
+    "keywords": [
+      "convex hull",
+      "convex",
+      "morphology",
+      "shape"
+    ],
+    "kind": "topic"
+  },
+  {
+    "id": "unit5/erosion-dilation",
+    "title": "Structuring elements, erosion and dilation",
+    "unit": 5,
+    "keywords": [
+      "erosion",
+      "dilation",
+      "structuring element",
+      "morphology",
+      "binary"
+    ],
+    "kind": "topic"
+  },
+  {
+    "id": "unit5/hit-or-miss",
+    "title": "Hit-or-miss transform",
+    "unit": 5,
+    "keywords": [
+      "hit or miss",
+      "template matching",
+      "pattern",
+      "morphology"
+    ],
+    "kind": "topic"
+  },
+  {
+    "id": "unit5/opening-closing",
+    "title": "Opening and closing",
+    "unit": 5,
+    "keywords": [
+      "opening",
+      "closing",
+      "morphology",
+      "noise removal",
+      "top-hat",
+      "gradient"
+    ],
+    "kind": "topic"
+  },
+  {
+    "id": "unit5/pruning",
+    "title": "Pruning",
+    "unit": 5,
+    "keywords": [
+      "pruning",
+      "spurs",
+      "thinning",
+      "end points",
+      "morphology"
+    ],
+    "kind": "topic"
+  },
+  {
+    "id": "unit5/region-filling",
+    "title": "Region filling",
+    "unit": 5,
+    "keywords": [
+      "region filling",
+      "holes",
+      "fill",
+      "morphology"
+    ],
+    "kind": "topic"
+  },
+  {
+    "id": "unit5/skeletons",
+    "title": "Skeletons",
+    "unit": 5,
+    "keywords": [
+      "skeleton",
+      "medial axis",
+      "lantuejoul",
+      "morphology"
+    ],
+    "kind": "topic"
+  },
+  {
+    "id": "unit5/thinning-thickening",
+    "title": "Thinning and thickening",
+    "unit": 5,
+    "keywords": [
+      "thinning",
+      "thickening",
+      "morphology",
+      "stroke"
+    ],
+    "kind": "topic"
+  },
+  {
+    "id": "unit6/adaptive-thresholding",
+    "title": "Adaptive (local) thresholding",
+    "unit": 6,
+    "keywords": [
+      "adaptive threshold",
+      "local threshold",
+      "uneven illumination",
+      "mean",
+      "gaussian"
+    ],
+    "kind": "topic"
+  },
+  {
+    "id": "unit6/edge-detection",
+    "title": "Edge detection: gradient, LoG and Canny",
+    "unit": 6,
+    "keywords": [
+      "edge detection",
+      "sobel",
+      "prewitt",
+      "roberts",
+      "canny",
+      "laplacian of gaussian",
+      "log",
+      "gradient",
+      "hysteresis"
+    ],
+    "kind": "topic"
+  },
+  {
+    "id": "unit6/global-otsu-thresholding",
+    "title": "Global thresholding and Otsu\u2019s method",
+    "unit": 6,
+    "keywords": [
+      "threshold",
+      "otsu",
+      "global",
+      "iterative",
+      "histogram",
+      "segmentation"
+    ],
+    "kind": "topic"
+  },
+  {
+    "id": "unit6/hough-transform",
+    "title": "Hough transform for lines",
+    "unit": 6,
+    "keywords": [
+      "hough",
+      "line detection",
+      "accumulator",
+      "rho theta",
+      "voting"
+    ],
+    "kind": "topic"
+  },
+  {
+    "id": "unit6/point-line-detection",
+    "title": "Point and line detection",
+    "unit": 6,
+    "keywords": [
+      "point detection",
+      "line detection",
+      "mask",
+      "discontinuity",
+      "segmentation"
+    ],
+    "kind": "topic"
+  },
+  {
+    "id": "unit6/region-growing",
+    "title": "Region growing",
+    "unit": 6,
+    "keywords": [
+      "region growing",
+      "seed",
+      "segmentation",
+      "connectivity"
+    ],
+    "kind": "topic"
+  },
+  {
+    "id": "unit6/split-and-merge",
+    "title": "Split and merge",
+    "unit": 6,
+    "keywords": [
+      "split and merge",
+      "quadtree",
+      "region",
+      "segmentation"
+    ],
+    "kind": "topic"
+  },
+  {
     "id": "compare/ideal-vs-butterworth-vs-gaussian",
     "title": "Ideal against Butterworth against Gaussian",
     "unit": null,
@@ -447,6 +667,19 @@ export const theoryEntries: TheoryEntry[] = [
     "kind": "compare"
   },
   {
+    "id": "compare/sobel-vs-log-vs-canny",
+    "title": "Sobel against Laplacian of Gaussian against Canny",
+    "unit": null,
+    "keywords": [
+      "sobel",
+      "canny",
+      "log",
+      "edge detection",
+      "compare"
+    ],
+    "kind": "compare"
+  },
+  {
     "id": "compare/spatial-vs-frequency",
     "title": "Spatial against frequency domain filtering",
     "unit": null,
@@ -457,6 +690,18 @@ export const theoryEntries: TheoryEntry[] = [
       "compare",
       "filtering",
       "fft"
+    ],
+    "kind": "compare"
+  },
+  {
+    "id": "compare/thinning-vs-skeleton",
+    "title": "Thinning against skeleton",
+    "unit": null,
+    "keywords": [
+      "thinning",
+      "skeleton",
+      "compare",
+      "morphology"
     ],
     "kind": "compare"
   }

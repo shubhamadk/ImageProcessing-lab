@@ -1,0 +1,139 @@
+# Thinning and thickening
+
+## The idea in plain words
+
+Thinning peels the outer layer of an object away, one template at a time, without ever breaking the object in two, until only a line one pixel wide is left. Thickening is its mirror image: it grows the object by thinning the *background*, so objects get fatter but never merge. Both are built from the hit-or-miss transform and a fixed list of eight templates.
+
+## A picture to look at
+
+In the pictures, `#` is an object pixel and `.` is background. The origin of every structuring element is its centre.
+
+The object A: a bar three pixels thick
+
+```text
+............
+.##########.
+.##########.
+.##########.
+............
+```
+
+After one pass of the eight templates
+
+```text
+............
+.#........#.
+.##########.
+.#..........
+............
+```
+
+After repeating until nothing changes
+
+```text
+............
+.#........#.
+.#########..
+.#..........
+............
+```
+
+The eight thinning templates (1 object, 0 background, x does not matter), each turned 45° from the last:
+
+```text
+B1: 0 0 0   B2: x 0 0   B3: 1 x 0   B4: x 1 x
+    x 1 x       1 1 0       1 1 0       1 1 0
+    1 1 1       x 1 x       1 x 0       x 0 0
+
+B5: 1 1 1   B6: x 1 x   B7: 0 x 1   B8: 0 0 x
+    x 1 x       0 1 1       0 1 1       0 1 1
+    0 0 0       0 0 x       0 x 1       x 1 x
+```
+
+## Definition and formula
+
+$$A \otimes B = A - (A \circledast B) \qquad A \otimes \{B\} = \big(\dots((A \otimes B^1) \otimes B^2)\dots\big) \otimes B^8 \qquad A \odot B = A \cup (A \circledast B) = \big(A^c \otimes B\big)^c$$
+
+A thinning *pass* applies the eight templates in turn, each to the result of the one before. Passes are repeated until nothing changes. Thickening the object is thinning the background and taking the complement.
+
+## A worked example
+
+Template $B^1$ matches a pixel that has background in the whole row above it and object in the whole row below it, so it removes the interior pixels of the top row (the end pixels are not matched by it). $B^5$ does the same for the bottom row, and the corner templates remove most of the corner pixels. After the first pass (second picture) only the middle row is left in full, with a few corner pixels still attached at the ends.
+
+A second pass removes more of the end pixels. After 2 passes nothing more changes (third picture): a one-pixel line along the middle, with small hooks at the ends (the pixels in column 1, rows 1 and 3, and column 10, row 1). Hooks like these are typical of this algorithm, because the corners are removed in a fixed order, and they are exactly the spurs that pruning removes.
+
+**Thickening** works on the background. In the picture below there are two blocks; each pass grows every block by one pixel where the background is thick enough to be peeled, but never closes the gap between them: a one-pixel line of background always remains. (The image edge counts as background, so it is not peeled like the edge of an object.)
+
+Before
+
+```text
+..............
+..............
+..............
+....###..###..
+....###..###..
+....###..###..
+..............
+..............
+..............
+```
+
+After one pass
+
+```text
+..............
+..............
+....###..###..
+...####.#####.
+...####.#####.
+...####.#####.
+....###..###..
+..............
+..............
+```
+
+After two passes
+
+```text
+..............
+....###..###..
+...####.#####.
+..#####.######
+..#####.######
+..#####.######
+...####.#####.
+....###..###..
+..............
+```
+
+The two objects are still two objects after every pass (2 components before, 2 after one pass, and 2 after 4 passes).
+
+## Effect on noise, detail and edges
+
+- **Noise.** Small bumps in the outline turn into short spurs.
+- **Fine detail.** Fine detail becomes short branches.
+- **Edges.** Outlines are removed; the centre lines remain. Thickening moves outlines outwards.
+
+## When to use it, and common mistakes
+
+Use thinning to reduce strokes, roads or letters to lines. Use thickening to enlarge objects while keeping them apart.
+
+Common mistakes:
+
+- Expecting an exact centre line. The result is one pixel wide and connected, but the position of the line and the ends depends on the template order.
+- Applying the templates all at once instead of one after another.
+- Forgetting spurs. Follow thinning with pruning.
+
+## Python code
+
+```python
+from skimage.morphology import thin
+thinned = thin(A)          # a different, equally valid template order
+thickened = ~thin(~A)      # thickening is thinning of the background
+```
+
+## Try it in the lab
+
+<TryIt method="thinning" sample="binary-shapes" />
+
+<TryIt method="thickening" params={{passes: 3}} sample="binary-shapes" />

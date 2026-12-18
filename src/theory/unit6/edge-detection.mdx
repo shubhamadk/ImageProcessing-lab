@@ -1,0 +1,74 @@
+# Edge detection: gradient, LoG and Canny
+
+## The idea in plain words
+
+An edge is a place where brightness changes quickly. There are two ways to find it. The **first derivative** is large at an edge, so a gradient detector (Roberts, Prewitt, Sobel; see the Unit 2 page) marks the peaks. The **second derivative** changes sign at an edge, so the Laplacian of Gaussian (LoG) marks the zero crossings. The **Canny** detector is a gradient detector with extra steps that make the edges thin and connected: smoothing, non-maximum suppression and hysteresis thresholds.
+
+## A picture to look at
+
+A one-dimensional profile across a step edge shows the idea:
+
+| position | 0 | 1 | 2 | 3 | 4 | 5 |
+|---|---|---|---|---|---|---|
+| $f$ | 10 | 10 | 10 | 50 | 50 | 50 |
+| first difference $f(x+1) - f(x)$ | 0 | 0 | 40 | 0 | 0 | |
+| second difference | | 0 | 40 | −40 | 0 | |
+
+The first difference peaks at the edge (between positions 2 and 3). The second difference is positive on the dark side and negative on the bright side, and it crosses zero exactly at the edge.
+
+## Definition and formula
+
+$$\nabla^2 G(x,y) = \frac{x^2 + y^2 - 2\sigma^2}{\sigma^4}\, e^{-\frac{x^2+y^2}{2\sigma^2}} \qquad \text{(LoG; edges are the zero crossings of } \nabla^2 G \star f \text{)}$$
+
+**Canny**, in four steps: (1) smooth with a Gaussian; (2) find the gradient strength $M = \sqrt{g_x^2 + g_y^2}$ and direction with Sobel masks; (3) **non-maximum suppression**: keep a pixel only if $M$ is at least as large as its two neighbours *across* the edge (in the gradient direction, rounded to one of four directions); (4) **hysteresis**: a pixel with $M > T_H$ is an edge; a pixel with $T_L < M \le T_H$ is an edge only if it is connected (8-neighbours) to an edge pixel.
+
+The LoG kernel is sampled on a grid of side $2\lceil 3\sigma \rceil + 1$ and adjusted so that its weights sum to zero.
+
+## A worked example
+
+**Canny, step by step on one row.** Gradient strength across an edge, with $T_L = 40$ and $T_H = 100$:
+
+| position | 0 | 1 | 2 | 3 | 4 | 5 | 6 |
+|---|---|---|---|---|---|---|---|
+| $M$ | 20 | 45 | 90 | 120 | 95 | 50 | 25 |
+| after suppression (local maximum only) | 0 | 0 | 0 | 120 | 0 | 0 | 0 |
+| after thresholds | | | | edge (120 > 100) | | | |
+
+Suppression leaves only the peak at position 3, so the edge is one pixel thick. Without it, positions 1 to 5 (all above $T_L = 40$) would form a thick band.
+
+**Hysteresis.** Another edge, further along the same contour, has a peak of 70, which is above $T_L$ but below $T_H$. It is kept only if one of its eight neighbours is an edge pixel, as a continuation of the strong part. If it is isolated, it is discarded. That is how Canny keeps long contours through weak patches but rejects noise.
+
+**Zero crossings (LoG).** In the profile above the second difference is $+40$ at position 2 and $-40$ at position 3, so a zero crossing lies between them, where the edge is.
+
+## Effect on noise, detail and edges
+
+- **Noise.** Gradient detectors amplify noise. LoG and Canny smooth first; a larger σ suppresses more noise.
+- **Fine detail.** A larger σ ignores fine detail and finds only coarse edges.
+- **Edges.** Gradient detectors give thick edges. LoG gives thin closed contours. Canny gives thin connected edges.
+
+## When to use it, and common mistakes
+
+Use Sobel when speed and simplicity matter, LoG for closed contours at a chosen scale, and Canny when you need thin, connected edges.
+
+Common mistakes:
+
+- Setting Canny thresholds in the wrong units. They are on the scale of the gradient strength, up to about 1400 for 8-bit Sobel.
+- Making the low threshold equal to or above the high one. Hysteresis then has no effect.
+- Forgetting to smooth before a gradient or Laplacian detector.
+- Reading zero crossings in flat areas, where the response is tiny. Use a minimum step.
+
+## Python code
+
+```python
+edges = cv2.Canny(img, 30, 90, apertureSize=3, L2gradient=True)
+from scipy.ndimage import gaussian_laplace
+log = gaussian_laplace(img.astype(float), sigma)
+```
+
+## Try it in the lab
+
+<TryIt method="canny" params={{sigma: 1.4, low: 30, high: 90}} sample="strong-edges" />
+
+<TryIt method="log-edges" params={{sigma: 2}} sample="strong-edges" />
+
+<TryIt method="sobel" sample="strong-edges" label="Compare with Sobel" />

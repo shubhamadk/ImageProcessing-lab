@@ -1,0 +1,69 @@
+# Global thresholding and Otsu’s method
+
+## The idea in plain words
+
+A global threshold splits the image into two groups with one cut-off level. The question is where to put the cut. The **iterative method** starts from the mean and keeps moving the cut to the midpoint of the two group means until it settles. **Otsu's method** tries every possible cut and picks the one that separates the two groups best, measured by how far apart the group means are relative to their sizes.
+
+## A picture to look at
+
+A histogram with two clear peaks, one for the dark background and one for the bright objects, is the ideal case: any cut between the peaks works, and the methods only choose one of them. When the histogram has one peak, or the peaks overlap, a global threshold performs badly.
+
+## Definition and formula
+
+**Iterative.** $T_0 = $ the mean gray level. Then repeat: split the pixels into $G_1$ ($r > T_k$) and $G_2$ ($r \le T_k$), compute their means $\mu_1$ and $\mu_2$, and set $T_{k+1} = (\mu_1 + \mu_2)/2$, until $|T_{k+1} - T_k| < \varepsilon$.
+
+**Otsu.** For each candidate $t$, let class 0 hold the levels $\le t$ and class 1 the rest, with fractions $\omega_0, \omega_1$ and means $\mu_0, \mu_1$. Choose
+$$t^* = \arg\max_t \; \sigma_B^2(t), \qquad \sigma_B^2(t) = \omega_0(t)\,\omega_1(t)\,\big[\mu_0(t) - \mu_1(t)\big]^2$$
+(if several $t$ give the same maximum, the first is used). Pixels with $r > t^*$ become the object.
+
+## A worked example
+
+Eight pixels with gray levels [2, 2, 3, 3, 3, 9, 10, 10].
+
+**Iterative.** $T_0 = \text{mean} = 42/8 = 5.25$. Pixels above it: 9, 10, 10, mean $29/3 = 9.667$. Pixels at or below it: 2, 2, 3, 3, 3, mean $13/5 = 2.6$. $T_1 = (9.667 + 2.6)/2 = 6.133$. The groups are the same again, so $T_2 = T_1$ and the method stops after 2 iterations at $T \approx 6.13$.
+
+**Otsu.** Any $t$ from 3 to 8 splits the pixels into the same two groups: $\omega_0 = 5/8$, $\omega_1 = 3/8$, $\mu_0 = 2.6$, $\mu_1 = 9.667$, so $\sigma_B^2 = (5/8)(3/8)(2.6 - 9.667)^2 = 11.704$.
+
+| $t$ | $\sigma_B^2(t)$ |
+|---|---|
+| 2 | 3.521 |
+| 3 | 11.704 |
+| 4 | 11.704 |
+| 5 | 11.704 |
+| 6 | 11.704 |
+| 7 | 11.704 |
+| 8 | 11.704 |
+| 9 | 7.521 |
+
+The variance is the same (and largest) for $t = 3$ to $8$. The first maximum is taken, $t^* = 3$, and the pixels above 3 become objects. The iterative threshold, 6.13, lies in the middle of this range of equally good cuts.
+
+## Effect on noise, detail and edges
+
+- **Noise.** Noise spreads the histogram peaks and makes the threshold less reliable; smooth first. Pixels near the threshold flip.
+- **Fine detail.** All gray detail is lost.
+- **Edges.** Edges between the two groups become sharp steps.
+
+## When to use it, and common mistakes
+
+Use these methods for images with two clear gray groups and even lighting, such as scanned black text on white paper.
+
+Common mistakes:
+
+- Using a global threshold on an unevenly lit image. Adaptive methods fix that.
+- Mixing up the sides: foreground is $r > t$ here; other books use $r \ge T$.
+- Using Otsu on a unimodal histogram. It still returns a number, but it means little.
+- Forgetting that the result depends on the proportion of object and background pixels.
+
+## Python code
+
+```python
+from skimage.filters import threshold_otsu
+t = threshold_otsu(img)
+binary = img > t
+```
+
+## Try it in the lab
+
+<TryIt method="otsu-threshold" sample="document" />
+
+<TryIt method="global-threshold" sample="document" />

@@ -1,0 +1,84 @@
+# Convex hull
+
+## The idea in plain words
+
+A set is convex if the straight line between any two of its points stays inside it. The convex hull of an object is the smallest convex set that contains it, like a rubber band stretched around the object. The morphological method grows the object with four hit-or-miss templates, one for each side, until it stops changing, and takes the union of the four results.
+
+## A picture to look at
+
+In the pictures, `#` is an object pixel and `.` is background. The origin of every structuring element is its centre.
+
+The object A, with a notch
+
+```text
+...........
+.#########.
+.####.###..
+.###...##..
+.####.####.
+.#########.
+...........
+```
+
+Its morphological convex hull
+
+```text
+...........
+.#########.
+.#########.
+.#########.
+.#########.
+.#########.
+...........
+```
+
+The four templates, each looking for a background pixel (the 0 in the middle) with object pixels beside it on one side; `x` does not matter:
+
+```text
+B1: 1 x x    B2: 1 1 1    B3: x x 1    B4: x x x
+    1 0 x        x 0 x        x 0 1        x 0 x
+    1 x x        x x x        x x 1        1 1 1
+```
+
+## Definition and formula
+
+$$X_k^i = (X_{k-1}^i \circledast B^i) \cup A, \quad X_0^i = A, \quad i = 1,\dots,4, \qquad C(A) = \bigcup_{i=1}^{4} D^i$$
+
+$D^i$ is the result of repeating the iteration for template $B^i$ until $X_k^i = X_{k-1}^i$. Without a limit, the growth would never stop, so growth is restricted to the **bounding box** of $A$. The union of the four results is the hull.
+
+## A worked example
+
+The object above is a 9 × 5 block with a notch cut into it: one pixel in rows 2 and 4 and three pixels in row 3 (the notch), plus a small step on the right side (column 9, rows 2 and 3).
+
+Template $B^1$ adds a background pixel when the three pixels to its left are all object, so it grows the object to the right, round by round. In the first round it adds the pixel at column 4, row 3 (its left neighbours at column 3, rows 2 to 4, are object) and the two pixels of the step on the right (column 9, rows 2 and 3; their left neighbours at column 8 are object). In the second round the pixels added in the first round provide the object that the next column needs, so column 5 is filled, and in the third round column 6 is filled. In the fourth round nothing new matches, so the process has converged. Each round is judged against the picture from the round before, and every addition is kept, so the object only ever grows. The other three templates (growing from the top, the right and the bottom) add nothing to this particular shape. The union of the four results is the solid block in the second picture.
+
+The hull has 45 pixels and the object 38.
+
+**What the method cannot do.** A template adds a pixel only if three object pixels lie along one whole side of it. A concavity that is bounded by diagonal edges therefore may not be filled completely, so this hull is only an approximation of the exact geometric one, and can be smaller than it. Growth is also limited to the bounding box of the object.
+
+## Effect on noise, detail and edges
+
+- **Noise.** A speck far from the object stretches the hull to include it.
+- **Fine detail.** All concavities are filled.
+- **Edges.** Outlines become straight along horizontal and vertical directions.
+
+## When to use it, and common mistakes
+
+Use it for an overall description of a shape, and to measure concavity as hull area minus object area.
+
+Common mistakes:
+
+- Leaving noise in the picture. A distant speck is included in the hull.
+- Forgetting to limit the growth to the bounding box.
+- Expecting the exact geometric hull. This morphological hull is only approximately convex for diagonal shapes.
+
+## Python code
+
+```python
+from skimage.morphology import convex_hull_image
+hull = convex_hull_image(A)    # exact geometric hull, for comparison
+```
+
+## Try it in the lab
+
+<TryIt method="convex-hull" sample="binary-shapes" />

@@ -4,7 +4,7 @@ export const familyLabels: Record<string, string> = {
   histogram: 'Histogram processing',
   smoothing: 'Smoothing filters',
   sharpening: 'Sharpening',
-  edges: 'Gradient filters',
+  edges: 'Gradient and edge detectors',
   magnification: 'Magnification',
   spectrum: 'Fourier spectrum',
   'frequency-filters': 'Frequency-domain filters',
@@ -12,6 +12,12 @@ export const familyLabels: Record<string, string> = {
   noise: 'Noise and degradation',
   restoration: 'Restoration filters',
   quantization: 'Quantization',
+  morphology: 'Erosion, dilation, opening, closing',
+  'shape-operations': 'Shape operations',
+  detection: 'Point and line detection',
+  thresholding: 'Thresholding',
+  regions: 'Region-based segmentation',
+  hough: 'Hough transform',
 };
 
 export const familyOrder = Object.keys(familyLabels);

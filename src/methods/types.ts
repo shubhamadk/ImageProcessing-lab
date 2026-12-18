@@ -15,11 +15,15 @@ export interface Param {
   label: string;
   /** Plain explanation shown under the control. */
   explain: string;
-  kind: 'number' | 'int' | 'select' | 'bool';
+  kind: 'number' | 'int' | 'select' | 'bool' | 'grid';
   min?: number;
   max?: number;
   step?: number;
   options?: { value: string; label: string }[];
+  /** Grid parameters: the grid is gridSize × gridSize and its value is a string such as "010111010" (1 object, 0 background, x don't care). */
+  gridSize?: number;
+  /** Grid parameters: 2 states (1, 0) or 3 states (1, 0, x). */
+  gridStates?: 2 | 3;
   default: ParamValue;
   /** The control is disabled unless the other setting has this value. */
   enabledWhen?: { key: string; equals: ParamValue };

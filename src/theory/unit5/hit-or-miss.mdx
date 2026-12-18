@@ -1,0 +1,86 @@
+# Hit-or-miss transform
+
+## The idea in plain words
+
+The hit-or-miss transform finds places where a small pattern matches the image exactly. The pattern says, for each of its pixels, whether the image must have an object pixel there (a "hit"), a background pixel there (a "miss"), or does not care. A pixel of the output is set only if every one of those conditions holds. It is a precise detector for shapes such as isolated points, line ends, corners and holes.
+
+## A picture to look at
+
+In the pictures, `#` is an object pixel and `.` is background. The origin of every structuring element is its centre. In a template, `1` must be object, `0` must be background, and `x` does not matter.
+
+Template for an isolated pixel
+
+```text
+0 0 0
+0 1 0
+0 0 0
+```
+
+The image A
+
+```text
+#.....#..
+.....###.
+.#...###.
+.........
+....#....
+.##......
+```
+
+Where the isolated-pixel template matches
+
+```text
+#........
+.........
+.#.......
+.........
+....#....
+.........
+```
+
+## Definition and formula
+
+$$A \circledast B = (A \ominus B_1) \cap (A^c \ominus B_2)$$
+
+$B_1$ holds the cells that must be object and $B_2$ the cells that must be background ($B_1$ and $B_2$ do not overlap, and the don't-care cells are in neither). Erosion by $B_1$ finds where all the hits match. Erosion of the complement by $B_2$ finds where all the misses match. The intersection finds where both match at once.
+
+## A worked example
+
+Apply the isolated-pixel template to the picture above. A pixel matches if it is an object pixel **and** all eight of its neighbours are background.
+
+- The pixel at column 0, row 0 matches. (Pixels outside the image count as background.)
+- The pixel at column 1, row 2 matches: all eight neighbours are `.`.
+- The pixel at column 4, row 4 matches.
+- The two pixels at columns 1 and 2, row 5 do **not** match: they are neighbours of each other, so each has an object pixel next to it.
+- The pixel at column 6, row 0 does not match: the pixel below it (column 6, row 1) is object, and it belongs to the larger group on the right.
+
+So there are 3 matches, in the second picture.
+
+## Effect on noise, detail and edges
+
+- **Noise.** Isolated noise pixels are found exactly, which can be used to remove them.
+- **Fine detail.** Only the pattern is marked; other detail is ignored.
+- **Edges.** Corner and end-point patterns mark where outlines turn or end.
+
+## When to use it, and common mistakes
+
+Use it to detect specific shapes. It is also the core of thinning, thickening, the convex hull and pruning, which are all hit-or-miss transforms with particular templates.
+
+Common mistakes:
+
+- Forgetting that background cells must be background, not merely "not object" in the original. Cells outside the image count as background.
+- Using don't-care cells where an exact match is needed, so too many positions match.
+- Expecting a match for a rotated pattern. The template matches only its own orientation; rotate it for the others.
+
+## Python code
+
+```python
+from scipy.ndimage import binary_hit_or_miss
+must_be_object = np.array([[0, 0, 0], [0, 1, 0], [0, 0, 0]], bool)
+must_be_background = np.array([[1, 1, 1], [1, 0, 1], [1, 1, 1]], bool)
+hits = binary_hit_or_miss(A, must_be_object, must_be_background)
+```
+
+## Try it in the lab
+
+<TryIt method="hit-or-miss" params={{preset: "isolated"}} sample="binary-shapes" label="Find the isolated specks" />

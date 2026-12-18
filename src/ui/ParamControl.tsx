@@ -7,7 +7,9 @@ export function ParamControl({ param, value, onChange, disabled = false }: { par
   const help = `${id}-help`;
   return (
     <div className={styles.row}>
-      {param.kind === 'bool' ? (
+      {param.kind === 'grid' ? (
+        <GridEditor label={param.label} size={param.gridSize ?? 3} states={param.gridStates ?? 2} value={String(value)} disabled={disabled} describedBy={help} onChange={onChange} />
+      ) : param.kind === 'bool' ? (
         <label className={styles.check}>
           <input type="checkbox" disabled={disabled} checked={Boolean(value)} aria-describedby={help} onChange={(e) => onChange(e.target.checked)} />
           {param.label}
@@ -56,5 +58,29 @@ function NumberField({ label, value, min, max, step, disabled, onCommit }: { lab
         if (fixed !== value) onCommit(fixed);
       }}
     />
+  );
+}
+
+const next2: Record<string, string> = { '0': '1', '1': '0' };
+const next3: Record<string, string> = { '1': '0', '0': 'x', x: '1' };
+const words: Record<string, string> = { '1': 'object', '0': 'background', x: 'don’t care' };
+
+/** A small grid of cells that cycle through their states when clicked. */
+function GridEditor({ label, size, states, value, disabled, describedBy, onChange }: { label: string; size: number; states: 2 | 3; value: string; disabled: boolean; describedBy: string; onChange(v: string): void }) {
+  const cells = Array.from({ length: size * size }, (_, i) => value[i] ?? '0');
+  const step = states === 3 ? next3 : next2;
+  return (
+    <div role="group" aria-label={label} aria-describedby={describedBy} className={styles.grid} style={{ gridTemplateColumns: `repeat(${size}, 2.2rem)` }}>
+      {cells.map((c, i) => (
+        <button
+          key={i} type="button" disabled={disabled}
+          className={`${styles.cell} ${c === '1' ? styles.on : ''} ${c === 'x' ? styles.dc : ''}`}
+          aria-label={`Row ${Math.floor(i / size) + 1}, column ${(i % size) + 1}: ${words[c] ?? c}${i === (size * size - 1) / 2 ? ' (origin)' : ''}`}
+          onClick={() => onChange(cells.map((v, j) => (j === i ? step[v] ?? '0' : v)).join(''))}
+        >
+          {c === 'x' ? '×' : c}
+        </button>
+      ))}
+    </div>
   );
 }

@@ -1,0 +1,16 @@
+# Thinning against skeleton
+
+Both reduce a shape to lines, but they are built differently and answer different questions.
+
+| | Thinning | Skeleton (Lantuéjoul) |
+|---|---|---|
+| Built by | Peeling the outer layer with eight templates until nothing changes | Eroding step by step and collecting what an opening loses |
+| Connected? | Yes: it never breaks an object | Not necessarily |
+| Can the shape be rebuilt? | No | Yes: $A = \bigcup (S_k \oplus kB)$ |
+| Depends on | The order of the templates | The structuring element $B$ |
+| Side effects | Hooks at the ends and spurs | Pieces that are not connected, branches from noisy outlines |
+| Typical use | Strokes, letters, road networks | Shape description and compression |
+
+**Rule of thumb.** Use thinning when you need a connected line drawing. Use the skeleton when you need a description from which the shape can be recovered. Follow either with pruning if short spurs get in the way.
+
+Related: <a href="#/theory/unit5/thinning-thickening">thinning and thickening</a>, <a href="#/theory/unit5/skeletons">skeletons</a>, <a href="#/theory/unit5/pruning">pruning</a>.

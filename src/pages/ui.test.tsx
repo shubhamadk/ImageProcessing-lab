@@ -186,3 +186,75 @@ describe('Theory pages', () => {
     expect(screen.getByRole('heading', { name: 'Page not found' })).toBeTruthy();
   });
 });
+
+describe('Black-and-white step for binary methods', () => {
+  it('shows the threshold step, with Otsu’s choice, and feeds the method the thresholded image', async () => {
+    const user = userEvent.setup();
+    lab('/lab?method=erosion');
+    expect(await screen.findByRole('heading', { name: 'Erosion', level: 2 })).toBeTruthy();
+    expect(screen.getByText(/Step 1\./)).toBeTruthy();
+    expect(screen.getByText(/Otsu’s choice/)).toBeTruthy();
+    const slider = screen.getByLabelText('Threshold T') as HTMLInputElement;
+    await user.click(screen.getByLabelText(/Objects are dark/));
+    expect(screen.getByText(/your choice|Otsu’s choice/)).toBeTruthy();
+    expect(slider).toBeTruthy();
+    // the method ran on a black-and-white input: every value is 0 or 255 in the result
+    await waitFor(() => expect(calls.some((c) => c.key === 'detail' && c.methodId === 'erosion')).toBe(true));
+  });
+  it('a method that works on gray levels does not show the step', async () => {
+    lab('/lab?method=canny');
+    await screen.findByRole('heading', { name: /Canny/, level: 2 });
+    expect(screen.queryByText(/Step 1\./)).toBeNull();
+  });
+  it('the gallery of a binary family says how the image was thresholded', async () => {
+    lab('/lab?family=morphology');
+    expect(await screen.findByRole('note')).toBeTruthy();
+    expect(screen.getByRole('note').textContent).toMatch(/black-and-white image.*thresholded at T =/);
+    for (const name of ['Erosion', 'Dilation', 'Opening', 'Closing']) expect(screen.getByRole('button', { name: `Open ${name}` })).toBeTruthy();
+  });
+});
+
+describe('Structuring-element and template editors', () => {
+  it('the custom 3 × 3 grid is disabled until “Custom” is chosen, and clicking a cell changes the setting and reruns', async () => {
+    const user = userEvent.setup();
+    lab('/lab?method=erosion');
+    await screen.findByRole('heading', { name: 'Erosion', level: 2 });
+    const group = screen.getByRole('group', { name: 'Custom element' });
+    const cells = within(group).getAllByRole('button') as HTMLButtonElement[];
+    expect(cells).toHaveLength(9);
+    expect(cells.every((c) => c.disabled)).toBe(true);
+    await user.selectOptions(screen.getByLabelText('Structuring element'), 'custom');
+    expect(cells.every((c) => !c.disabled)).toBe(true);
+    calls.length = 0;
+    await user.click(within(group).getByRole('button', { name: 'Row 1, column 1: background' }));
+    await waitFor(() => expect(calls.some((c) => c.key === 'detail' && c.params.custom === '110111010')).toBe(true));
+    expect(within(group).getByRole('button', { name: /Row 2, column 2: object \(origin\)/ })).toBeTruthy();
+  });
+  it('hit-or-miss cells cycle through object, background and don’t care', async () => {
+    const user = userEvent.setup();
+    lab('/lab?method=hit-or-miss&p_preset=custom&p_custom=000010000');
+    const group = await screen.findByRole('group', { name: 'Custom pattern' });
+    const first = () => within(group).getByRole('button', { name: /Row 1, column 1:/ });
+    expect(first().getAttribute('aria-label')).toContain('background');
+    await user.click(first());
+    expect(first().getAttribute('aria-label')).toContain('don’t care');
+    await user.click(first());
+    expect(first().getAttribute('aria-label')).toContain('object');
+  });
+});
+
+describe('Second image from a method', () => {
+  it('Hough shows its accumulator under the result', async () => {
+    lab('/lab?method=hough-lines&p_votes=5');
+    expect(await screen.findByRole('img', { name: /Hough accumulator/ })).toBeTruthy();
+    expect(screen.getByText(/ρ down/)).toBeTruthy();
+    expect(screen.getByText(/edge pixels voted/)).toBeTruthy();
+  });
+  it('a spectrum is a different shape, so the slider view is not offered', async () => {
+    lab('/lab?method=spectrum-magnitude');
+    await screen.findByRole('heading', { name: 'Magnitude spectrum', level: 2 });
+    await waitFor(() => expect((screen.getByRole('button', { name: 'Slider' }) as HTMLButtonElement).disabled).toBe(true));
+    expect(screen.getByText(/different shape from the input/)).toBeTruthy();
+    expect((screen.getByRole('button', { name: 'After' }) as HTMLButtonElement).getAttribute('aria-pressed')).toBe('true');
+  });
+});

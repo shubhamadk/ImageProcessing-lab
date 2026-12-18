@@ -1,0 +1,126 @@
+# Opening and closing
+
+## The idea in plain words
+
+Erosion shrinks objects and dilation grows them, and neither gives the object back. **Opening** erodes and then dilates. The dilation puts back what the erosion took from the parts that survived, so objects keep their size, but parts that were too small for the element are gone for good. **Closing** does the reverse, dilating and then eroding: gaps and holes that the dilation filled stay filled, while the outside of the shape returns to its original size.
+
+## A picture to look at
+
+In the pictures, `#` is an object pixel and `.` is background. The origin of every structuring element is its centre.
+
+Opening: the object A (a block, a single speck and a two-pixel piece)
+
+```text
+............
+.#######....
+.#######..#.
+.#######....
+.#######.##.
+............
+```
+
+After erosion by the 3 × 3 square
+
+```text
+............
+............
+..#####.....
+..#####.....
+............
+............
+```
+
+After the dilation that follows: the opening
+
+```text
+............
+.#######....
+.#######....
+.#######....
+.#######....
+............
+```
+
+Closing: the object A (two blocks with a narrow gap)
+
+```text
+..........
+.###..###.
+.###..###.
+.###..###.
+.########.
+..........
+```
+
+After dilation
+
+```text
+##########
+##########
+##########
+##########
+##########
+##########
+```
+
+After the erosion that follows: the closing
+
+```text
+..........
+.########.
+.########.
+.########.
+.########.
+..........
+```
+
+## Definition and formula
+
+$$A \circ B = (A \ominus B) \oplus B \qquad\qquad A \bullet B = (A \oplus B) \ominus B$$
+
+Opening is also the union of every copy of $B$ that fits inside $A$. Closing is the same for the background. Both have three useful properties:
+
+- Opening shrinks the object a little ($A \circ B \subseteq A$) and closing grows it a little ($A \subseteq A \bullet B$) — but see the note about borders below.
+- They are **idempotent**: doing either one twice changes nothing more.
+- They are duals: closing the object is opening the background.
+
+Related operators built from them: the **morphological gradient** $(A \oplus B) - (A \ominus B)$ (a thick outline), the **white top-hat** $A - A \circ B$ (what opening removed) and the **black top-hat** $A \bullet B - A$ (what closing filled).
+
+## A worked example
+
+In the opening picture, the block is 7 pixels wide and 4 high. Erosion by the 3 × 3 square leaves a block of 5 × 2 pixels (the pixels whose whole 3 × 3 neighbourhood is object), and the dilation grows that back to the full 7 × 4 block. The single speck on the right and the two-pixel piece below it are smaller than the 3 × 3 element, so they disappear in the erosion and nothing brings them back. That is exactly how opening removes noise.
+
+In the closing picture, the two blocks are separated by a gap two pixels wide. Dilation by the 3 × 3 square grows each block by one pixel on every side, so the gap is closed (in this small picture the dilation even fills the whole image), and the following erosion shrinks the outer edges back while the filled gap stays filled. The result is one solid 8 × 4 block.
+
+**Why the border matters.** Because pixels outside the image count as background, the erosion in a closing can eat into shapes that touch the picture edge, and then the closing is not larger than the object everywhere. Leave a margin of background around the shapes if this matters.
+
+## Effect on noise, detail and edges
+
+- **Noise.** Opening removes bright specks smaller than the element. Closing fills dark specks and holes smaller than the element.
+- **Fine detail.** Opening removes thin protrusions and narrow bridges. Closing fills narrow gaps and thin bays.
+- **Edges.** Opening rounds off sharp convex corners; closing rounds off sharp concave ones. Straight edges are unchanged.
+
+## When to use it, and common mistakes
+
+Use opening to clean up small bright noise without shrinking the large objects. Use closing to repair broken objects and fill small holes. They are often combined: open to remove specks, then close to fill gaps.
+
+Common mistakes:
+
+- Using an element that is larger than the details you want to keep. Opening removes them too.
+- Applying opening where closing is needed. They fix opposite problems.
+- Applying one of them twice and expecting more change. It is idempotent.
+- Forgetting the order: opening is erosion *then* dilation; closing is dilation *then* erosion.
+
+## Python code
+
+```python
+from scipy.ndimage import binary_opening, binary_closing
+opened = binary_opening(A, structure=B, border_value=0)
+closed = binary_closing(A, structure=B, border_value=0)
+```
+
+## Try it in the lab
+
+<TryIt method="opening" params={{shape: "square", size: 5}} sample="binary-shapes" label="Open the binary shapes (removes the specks)" />
+
+<TryIt method="closing" params={{shape: "square", size: 5}} sample="binary-shapes" />

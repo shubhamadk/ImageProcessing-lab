@@ -8,7 +8,7 @@ import { availableTheory, theoryEntries } from './index';
 
 const root = __dirname;
 const files = (dir: string) => readdirSync(join(root, dir)).filter((f) => f.endsWith('.mdx')).map((f) => `${dir}/${f.slice(0, -4)}`);
-const onDisk = [...files('unit2'), ...files('unit3'), ...files('unit4'), ...files('compare')].sort();
+const onDisk = [...files('unit2'), ...files('unit3'), ...files('unit4'), ...files('unit5'), ...files('unit6'), ...files('compare')].sort();
 const text = (id: string) => readFileSync(join(root, `${id}.mdx`), 'utf8');
 
 const sections = [

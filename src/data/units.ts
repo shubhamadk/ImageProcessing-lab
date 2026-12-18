@@ -13,7 +13,7 @@ export const units: UnitInfo[] = [
   { n: 2, title: 'Spatial enhancement', summary: 'Point operations, histograms, spatial filters and magnification.', available: true },
   { n: 3, title: 'Frequency domain', summary: 'The Fourier transform, frequency filters and other transforms.', available: true },
   { n: 4, title: 'Restoration and compression', summary: 'Noise models, restoration filters and lossless coding.', available: true },
-  { n: 5, title: 'Morphology', summary: 'Erosion, dilation and the operations built from them.', available: false },
-  { n: 6, title: 'Segmentation', summary: 'Edges, thresholds, the Hough transform and region methods.', available: false },
+  { n: 5, title: 'Morphology', summary: 'Erosion, dilation and the operations built from them.', available: true },
+  { n: 6, title: 'Segmentation', summary: 'Edges, thresholds, the Hough transform and region methods.', available: true },
   { n: 7, title: 'Representation and description', summary: 'Chain codes, descriptors, texture and simple classifiers.', available: false },
 ];

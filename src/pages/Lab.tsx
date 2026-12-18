@@ -3,6 +3,8 @@ import { Link, useSearchParams } from 'react-router-dom';
 import { applyLuminance } from '../core/color';
 import { displayNote, toBytes } from '../core/display';
 import { borderLabels, type BorderMode } from '../core/image';
+import { isBinaryImage } from '../core/morphology';
+import { otsuOf } from '../core/segmentation';
 import { histogram } from '../core/stats';
 import { samples } from '../data/samples';
 import { families, methodById, methodsInFamily } from '../methods';
@@ -13,6 +15,7 @@ import { useProcess } from '../hooks/useProcess';
 import { BeforeAfter, type ViewMode } from '../ui/BeforeAfter';
 import { CodingLab } from '../ui/CodingLab';
 import { Gallery } from '../ui/Gallery';
+import { ImageCanvas } from '../ui/ImageCanvas';
 import { Histogram } from '../ui/Histogram';
 import { SamplePicker, UploadZone } from '../ui/ImagePicker';
 import { useImage } from '../ui/ImageContext';
@@ -39,7 +42,7 @@ function urlParams(meta: MethodMeta, sp: URLSearchParams): Params {
     const raw = sp.get(`p_${p.key}`);
     if (raw === null) continue;
     if (p.kind === 'bool') out[p.key] = raw === 'true';
-    else if (p.kind === 'select') out[p.key] = raw;
+    else if (p.kind === 'select' || p.kind === 'grid') out[p.key] = raw;
     else if (Number.isFinite(Number(raw))) out[p.key] = Number(raw);
   }
   return out;
@@ -54,12 +57,25 @@ export default function Lab() {
   const [luma, setLuma] = useState(false);
   const [picked, setPicked] = useState<{ x: number; y: number } | null>(null);
   const [edited, setEdited] = useState<{ id: string; values: Params } | null>(null);
+  const [binT, setBinT] = useState<number | null>(null);
+  const [invert, setInvert] = useState(false);
 
   const methodParam = sp.get('method');
   const view: 'gallery' | 'method' | 'noise' | 'coding' = sp.get('view') === 'noise' ? 'noise' : sp.get('view') === 'coding' ? 'coding' : methodParam && methodById.has(methodParam) ? 'method' : 'gallery';
   const meta = view === 'method' ? methodById.get(methodParam!) : undefined;
   const familyParam = sp.get('family');
   const family = familyParam && families.includes(familyParam) ? familyParam : meta?.family ?? families[0];
+
+  // Methods that need a black-and-white image get a visible thresholding step: Otsu's choice unless the person sets one.
+  const alreadyBinary = useMemo(() => (image ? isBinaryImage(image.gray.data) : false), [image]);
+  const otsuT = useMemo(() => (image ? otsuOf(image.gray.data).t + 1 : 128), [image]); // foreground is r ≥ otsu + 1
+  const T = binT ?? otsuT;
+  const binaryInput = useMemo(() => {
+    if (!image) return null;
+    const { width, height, data } = image.gray;
+    if (alreadyBinary && !invert) return image.gray;
+    return { width, height, data: Float32Array.from(data, (v) => ((v >= T) !== invert ? 255 : 0)) };
+  }, [image, alreadyBinary, T, invert]);
 
   const spKey = sp.toString();
   const params = useMemo<Params>(
@@ -78,13 +94,16 @@ export default function Lab() {
 
   useEffect(() => setPicked(null), [meta?.id, image]);
 
-  const { result, running, error } = useProcess('detail', view === 'method' ? image?.gray ?? null : null, meta, params, border);
+  const inputImage = meta?.input === 'binary' ? binaryInput : image?.gray ?? null;
+  const { result, running, error } = useProcess('detail', view === 'method' ? inputImage : null, meta, params, border);
 
-  const inputHist = useMemo(() => (image ? histogram(toBytes(image.gray.data, 'clip')) : null), [image]);
+  const inputHist = useMemo(() => (inputImage ? histogram(toBytes(inputImage.data, 'clip')) : null), [inputImage]);
   const outputBytes = useMemo(() => (result ? toBytes(result.image, result.display) : null), [result]);
   const outputHist = useMemo(() => (outputBytes ? histogram(outputBytes) : null), [outputBytes]);
 
   const sameSize = !!image && !!result && result.width === image.width && result.height === image.height;
+  const binaryFamily = methodsInFamily(family).length > 0 && methodsInFamily(family).every((m) => m.input === 'binary');
+  const secondary = result?.extras?.secondary as { label: string; image: Float32Array; width: number; height: number; display: 'minmax' | 'clip' } | undefined;
   const canLuma = !!image?.isColor && !!result && sameSize && result.display === 'clip' && result.kind === 'gray';
   const useLuma = luma && canLuma;
   const afterRgba = useMemo(() => (useLuma && image && result ? applyLuminance(image.rgba, image.gray.data, result.image) : undefined), [useLuma, image, result]);
@@ -161,14 +180,20 @@ export default function Lab() {
           </details>
         </div>
 
-        {view === 'gallery' && <Gallery family={family} image={image.gray} border={border} onOpen={(id) => go({ method: id })} />}
+        {view === 'gallery' && <Gallery family={family} image={binaryFamily && binaryInput ? binaryInput : image.gray} border={border} onOpen={(id) => go({ method: id })}
+          note={binaryFamily ? (alreadyBinary && !invert ? 'This image is already black and white, so it is used as it is.' : `These methods need a black-and-white image. Your image was thresholded at T = ${T} (${binT === null ? 'chosen by Otsu’s method' : 'set by you'}); white is the object. Open a method to change the threshold.`) : undefined} />}
         {view === 'noise' && <NoisePlayground clean={image.gray} border={border} />}
         {view === 'coding' && <CodingLab image={image.gray} />}
         {view === 'method' && meta && (
           <>
             <p><button type="button" className="btn" onClick={() => go({ family: meta.family })}>← All {familyLabels[meta.family]?.toLowerCase() ?? 'methods'}</button></p>
+            {meta.input === 'binary' && (
+              <p className={styles.step}>
+                <strong>Step 1.</strong> {alreadyBinary && !invert ? 'The image is already black and white.' : `The image is made black and white by a threshold at T = ${T} (${binT === null ? 'Otsu’s choice' : 'your choice'}): pixels at or above T become white objects.`} The method then works on this black-and-white image, which is the “before” picture below.
+              </p>
+            )}
             <BeforeAfter
-              before={image.gray} after={result}
+              before={inputImage ?? image.gray} after={result}
               beforeRgba={useLuma ? image.rgba : undefined} afterRgba={afterRgba}
               mode={mode} onMode={setMode} zoom={zoom} onZoom={setZoom}
               picked={picked} onPick={(x, y) => setPicked({ x, y })}
@@ -177,11 +202,17 @@ export default function Lab() {
               {running ? 'Processing…' : error ? <span className={styles.err}>{error}</span> : result ? displayNote(mode === 'difference' ? 'minmax' : result.display) : ''}
             </p>
             {!running && !error && typeof result?.extras?.note === 'string' && <p className={styles.note}>{result.extras.note}</p>}
+            {!running && !error && secondary && (
+              <figure className={styles.secondary}>
+                <figcaption>{secondary.label}</figcaption>
+                <ImageCanvas data={secondary.image} width={secondary.width} height={secondary.height} display={secondary.display} label={secondary.label} zoom="fit" />
+              </figure>
+            )}
             <div className={styles.hists}>
               {inputHist && <Histogram counts={inputHist} title="Input histogram" />}
               {outputHist && <Histogram counts={outputHist} title="Output histogram" />}
             </div>
-            <Inspector input={image.gray} meta={meta} params={params} border={border} result={result} picked={picked} onPick={(x, y) => setPicked({ x, y })} />
+            <Inspector input={inputImage ?? image.gray} meta={meta} params={params} border={border} result={result} picked={picked} onPick={(x, y) => setPicked({ x, y })} />
           </>
         )}
       </section>
@@ -206,6 +237,28 @@ export default function Lab() {
                     onChange={(v: ParamValue) => setEdited({ id: meta.id, values: { ...params, [p.key]: v } })}
                   />
                 ))}
+              </fieldset>
+            )}
+
+            {meta.input === 'binary' && (
+              <fieldset className={styles.params}>
+                <legend>Step 1: black and white</legend>
+                {alreadyBinary && !invert ? (
+                  <p className={styles.small}>This image has only black and white pixels, so no threshold is needed.</p>
+                ) : (
+                  <>
+                    <label className={styles.field}>
+                      Threshold T: <strong>{T}</strong>
+                      <input type="range" min={0} max={255} value={T} onChange={(e) => setBinT(Number(e.target.value))} aria-label="Threshold T" />
+                    </label>
+                    <p className={styles.small}>Pixels at or above T become white objects (255); the others become black background (0).</p>
+                    <button type="button" className="btn" onClick={() => setBinT(null)} disabled={binT === null}>Use Otsu’s threshold (T = {otsuT})</button>
+                  </>
+                )}
+                <label className={styles.luma}>
+                  <input type="checkbox" checked={invert} onChange={(e) => setInvert(e.target.checked)} />
+                  Objects are dark (swap black and white)
+                </label>
               </fieldset>
             )}
 

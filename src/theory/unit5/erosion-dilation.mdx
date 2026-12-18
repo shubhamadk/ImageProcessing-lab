@@ -1,0 +1,138 @@
+# Structuring elements, erosion and dilation
+
+## The idea in plain words
+
+Mathematical morphology treats a black-and-white image as a set of object pixels and probes it with a small shape called a **structuring element**. Imagine sliding that small shape over the image. **Erosion** keeps a pixel only if the shape, centred there, fits completely inside the object, so objects shrink and thin parts vanish. **Dilation** sets a pixel if the shape, centred there, touches the object anywhere, so objects grow and small gaps close.
+
+## A picture to look at
+
+The two structuring elements used below (the middle cell is the origin):
+
+<Kernel rows={[[1,1,1],[1,1,1],[1,1,1]]} caption="3 × 3 square" />
+<Kernel rows={[[0,1,0],[1,1,1],[0,1,0]]} caption="3 × 3 cross" />
+
+In the pictures, `#` is an object pixel and `.` is background. The origin of every structuring element is its centre.
+
+The object A
+
+```text
+..........
+.######...
+.######...
+.#########
+.#########
+..........
+```
+
+A eroded by the square
+
+```text
+..........
+..........
+..####....
+..####....
+..........
+..........
+```
+
+A eroded by the cross
+
+```text
+..........
+..........
+..####....
+..#####...
+..........
+..........
+```
+
+A dilated by the square
+
+```text
+########..
+########..
+##########
+##########
+##########
+##########
+```
+
+## Definition and formula
+
+$$A \ominus B = \{\, z \mid B_z \subseteq A \,\} \qquad\qquad A \oplus B = \{\, z \mid (\hat{B})_z \cap A \neq \varnothing \,\}$$
+
+$A$ is the set of object pixels, $B$ the structuring element, and $B_z$ is $B$ moved so that its origin is at $z$. $\hat B$ is $B$ turned through 180° (reflected about its origin), which only matters for elements that are not symmetric. The two are **duals**: eroding the object is the same as dilating the background, $(A \ominus B)^c = A^c \oplus \hat B$.
+
+**Convention used here.** Pixels outside the image count as background, as in the textbook and in SciPy. So objects that touch the image border are eroded from the outside as well.
+
+## A worked example
+
+Use the object $A$ above and the 3 × 3 square.
+
+**Erosion.** Look at the pixel in column 2, row 2 (counting from 0). Its 3 × 3 block covers columns 1 to 3 and rows 1 to 3, and every one of those nine pixels is `#`, so the square fits and the pixel stays. Now look at column 1, row 2. Its block includes column 0, which is background, so the square does not fit and the pixel is removed. After erosion only the pixels whose whole block lies inside the object remain, giving the second picture: the six-wide top part becomes four pixels wide.
+
+**Cross instead of square.** The cross only has to fit in its five pixels, so the corners of the block no longer matter, and one more pixel survives (row 3, column 6 in the third picture).
+
+**Dilation.** A single object pixel dilated by the square becomes a 3 × 3 block, and by the cross it becomes a plus shape:
+
+One pixel
+
+```text
+.....
+.....
+..#..
+.....
+.....
+```
+
+Dilated by the square
+
+```text
+.....
+.###.
+.###.
+.###.
+.....
+```
+
+Dilated by the cross
+
+```text
+.....
+..#..
+.###.
+..#..
+.....
+```
+
+## Effect on noise, detail and edges
+
+- **Noise.** Erosion removes specks smaller than the element. Dilation does not remove specks; it enlarges them and fills small black holes.
+- **Fine detail.** Erosion removes thin parts and narrow bridges. Dilation fills thin gaps and joins nearby parts.
+- **Edges.** Erosion moves object edges inward by the element’s radius. Dilation moves them outward.
+
+## When to use it, and common mistakes
+
+Use erosion to remove small bright noise and to separate objects that touch. Use dilation to close small gaps. They are the building blocks of everything else in this unit.
+
+Common mistakes:
+
+- Forgetting that the element has an origin. For an even-sized or off-centre element, the answer depends on where the origin is.
+- Using the element as drawn for dilation when it is not symmetric. Dilation uses the reflected element.
+- Forgetting the border. A shape at the edge of the picture is eroded from the outside too.
+- Expecting erosion and dilation to undo each other. Eroding then dilating does not restore the object; that is *opening*.
+
+## Python code
+
+```python
+from scipy.ndimage import binary_erosion, binary_dilation
+B = np.ones((3, 3), bool)
+eroded = binary_erosion(A, structure=B, border_value=0)
+dilated = binary_dilation(A, structure=B, border_value=0)
+```
+
+## Try it in the lab
+
+<TryIt method="erosion" params={{shape: "square", size: 3}} sample="binary-shapes" />
+
+<TryIt method="dilation" params={{shape: "cross", size: 3}} sample="binary-shapes" />
