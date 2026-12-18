@@ -57,7 +57,7 @@ test('theme toggle persists the choice', async ({ page }) => {
 
 test('binary methods show the thresholding step, and the grid editor reruns the method', async ({ page }) => {
   await page.goto('/#/lab?method=erosion&sample=low-contrast');
-  await expect(page.getByRole('heading', { name: 'Erosion', level: 2 })).toBeVisible();
+await expect( page.getByRole('heading', { name: 'Erosion', exact: true, level: 2 })).toBeVisible();
   await expect(page.getByText(/Step 1\./)).toBeVisible();
   await page.getByLabel('Structuring element').selectOption('custom');
   await page.getByRole('button', { name: 'Row 1, column 1: background' }).click();
