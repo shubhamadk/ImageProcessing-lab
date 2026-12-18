@@ -1,0 +1,10 @@
+.panel { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 0.75rem 1rem; }
+.hint, .small { font-size: 0.875rem; color: var(--muted); margin: 0 0 0.5rem; }
+.coords { display: flex; gap: 0.5rem; align-items: center; margin-bottom: 0.75rem; }
+.coords input { width: 5.5rem; }
+.line { margin: 0 0 0.5rem; }
+.tables { display: flex; flex-wrap: wrap; gap: 0 1.5rem; }
+.sorted { font-family: var(--font-mono); font-size: 0.875rem; margin: 0 0 0.5rem; overflow-wrap: anywhere; }
+.stepsTitle { margin: 0.5rem 0 0.25rem; font-size: 0.9375rem; }
+.steps { margin: 0; padding-left: 1.3rem; font-size: 0.9375rem; }
+.steps li { margin-bottom: 0.3rem; font-family: var(--font-mono); font-size: 0.8125rem; overflow-wrap: anywhere; }

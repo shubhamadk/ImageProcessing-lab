@@ -1,0 +1,18 @@
+# Ideal against Butterworth against Gaussian
+
+All three can be low-pass or high-pass (the high-pass is one minus the low-pass). They differ in the shape of the transition.
+
+| | Ideal | Butterworth | Gaussian |
+|---|---|---|---|
+| Transition at the cutoff | Instant step | Gradual; steeper as order $n$ grows | Smooth bell, no clear edge |
+| Value at $D = D_0$ | jumps from 1 to 0 | always 0.5 | 0.607 |
+| Ringing | Strong | Small for $n = 1$ or $2$, grows with $n$ | None |
+| Parameters | $D_0$ | $D_0$ and $n$ | $D_0$ |
+| Equivalent in space | sinc ripples | between the two | a Gaussian blur |
+| Typical use | Teaching | Practical compromise | When ringing must not appear |
+
+**Example at $D_0 = 10$, $D = 20$.** Ideal: 0. Butterworth ($n = 2$): $0.0588$. Gaussian: $0.1353$. The ideal filter cuts the frequency off completely, while the others still let a small amount through.
+
+**Why ringing happens.** A sharp edge in frequency is a sinc function in space, and filtering means convolving with it. The sinc has ripples that decay slowly, and they show up as echoes beside edges. A smooth transition in frequency has a short, ripple-free response in space.
+
+Related: <a href="#/theory/unit3/frequency-filters">frequency filters</a>.

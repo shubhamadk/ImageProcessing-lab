@@ -1,0 +1,19 @@
+# Mean against median
+
+Both filters replace each pixel using its neighbourhood, but they use it in different ways.
+
+| | Mean filter | Median filter |
+|---|---|---|
+| Operation | Adds the values and divides | Sorts the values and takes the middle one |
+| Type | Linear (has a kernel) | Non-linear (no kernel) |
+| Salt-and-pepper noise | Smears each spike into a gray blotch | Removes spikes almost completely |
+| Gaussian noise | Works well | Works moderately |
+| Edges | Blurs them into ramps | Keeps them sharp |
+| Output values | New values that were not in the window | Always a value that was in the window |
+| Fine lines | Fades them | Removes lines thinner than half the window |
+
+**A concrete case.** A window contains 9, 10, 10, 11, 11, 12, 12, 13, 255. The mean is $38.1$ and the median is $11$. One wrong pixel (255) drags the mean far away but cannot move the median, because it only occupies the end of the sorted list.
+
+**Rule of thumb.** If the noise is a few extreme pixels, use the median. If every pixel is slightly wrong, use the mean or a Gaussian filter.
+
+Related: <a href="#/theory/unit2/mean-filter">mean filters</a>, <a href="#/theory/unit2/median-filter">median filter</a>.

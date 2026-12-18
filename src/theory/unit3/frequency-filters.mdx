@@ -1,0 +1,85 @@
+# Ideal, Butterworth and Gaussian frequency filters
+
+## The idea in plain words
+
+A frequency-domain filter works in three steps: take the Fourier transform, multiply it by a filter that keeps some frequencies and reduces others, and transform back. A **low-pass** filter keeps the low frequencies near the centre and removes the high ones, which blurs the image. A **high-pass** filter does the opposite and keeps edges and fine detail. The three classic filters differ only in how they pass from "keep" to "remove": the ideal filter does it instantly, Butterworth does it gradually, and Gaussian does it smoothly.
+
+## A picture to look at
+
+Move the sliders. The ideal profile (solid black) is a step. A Butterworth curve of low order is a gentle slope, and as its order grows it approaches the step. The Gaussian never reaches a sharp edge.
+
+<FilterProfiles D0={10} order={2} />
+
+## Definition and formula
+
+$$H_{\text{ideal}} = \begin{cases} 1 & D \le D_0 \\ 0 & D > D_0 \end{cases} \qquad H_{\text{Butterworth}} = \frac{1}{1 + (D/D_0)^{2n}} \qquad H_{\text{Gaussian}} = e^{-D^2/2D_0^2}$$
+
+$$H_{\text{high}} = 1 - H_{\text{low}} \qquad\qquad g = \mathcal{F}^{-1}\{\, H(u,v)\, F(u,v) \,\}$$
+
+$D$ is the distance of the frequency $(u,v)$ from the centre of the spectrum, $D_0$ is the cutoff, and $n$ is the Butterworth order. The product $HF$ is a multiplication at each frequency.
+
+**Steps used on this site.** (1) Pad the image with zeros to the next powers of two that are at least twice its size, so that the result does not wrap around from one edge to the other. (2) Transform. (3) Multiply. (4) Transform back and crop. $D_0$ is measured in pixels of the padded spectrum, which the lab reports under the image.
+
+**Ringing.** A sharp cutoff in frequency corresponds to a sinc-shaped ripple in space. Filtering with it surrounds each edge with faint copies of itself. Butterworth filters of order 1 or 2 ring very little, and a Gaussian filter does not ring at all, because a Gaussian stays a Gaussian under the Fourier transform.
+
+## A worked example
+
+Take $D_0 = 10$ and a Butterworth filter of order $n = 2$.
+
+**Low-pass values $H(D)$:**
+
+| $D$ | ideal | Butterworth | Gaussian |
+|---|---|---|---|
+| 0 | 1 | 1 | 1 |
+| 5 | 1 | 0.9412 | 0.8825 |
+| 10 | 1 | 0.5 | 0.6065 |
+| 20 | 0 | 0.0588 | 0.1353 |
+| 30 | 0 | 0.0122 | 0.0111 |
+
+At $D = 5$ the Butterworth value is $1/(1 + 0.5^4) = 1/1.0625 = 0.9412$. At $D = 20$ it is $1/(1 + 2^4) = 1/17 = 0.0588$. The Gaussian at $D = 20$ is $e^{-400/200} = e^{-2} = 0.1353$.
+
+**High-pass values, $1 - H$:**
+
+| $D$ | ideal | Butterworth | Gaussian |
+|---|---|---|---|
+| 0 | 0 | 0 | 0 |
+| 5 | 0 | 0.0588 | 0.1175 |
+| 10 | 0 | 0.5 | 0.3935 |
+| 20 | 1 | 0.9412 | 0.8647 |
+| 30 | 1 | 0.9878 | 0.9889 |
+
+Two facts worth remembering: a Butterworth filter is always exactly $0.5$ at $D = D_0$, whatever the order, while a Gaussian is $e^{-1/2} = 0.6065$ there. And every high-pass filter is $0$ at the centre, so it removes the average brightness and its output must be shown with zero at mid gray.
+
+## Effect on noise, detail and edges
+
+- **Noise.** A low-pass filter removes high-frequency noise, and the smaller $D_0$ is, the more it removes. A high-pass filter keeps noise and sharpens it.
+- **Fine detail.** A low-pass filter blurs detail beyond the cutoff. A high-pass filter keeps only the detail.
+- **Edges.** The ideal filter blurs edges and adds ripples. Gaussian filters blur edges smoothly. Butterworth lies between them.
+
+## When to use it, and common mistakes
+
+Use a Gaussian filter when ringing must be avoided, a Butterworth filter for a controlled compromise, and an ideal filter mainly to learn why it is rarely used.
+
+Common mistakes:
+
+- Treating $D_0$ as a number of pixels in the original image. It is measured in the padded spectrum.
+- Showing a high-pass result clipped to 0–255. It is signed; the lab draws zero as mid gray.
+- Forgetting to pad, which lets the left edge of the image blend into the right one.
+- Thinking a larger Butterworth order is always better. A high order brings the ringing of the ideal filter back.
+
+## Python code
+
+```python
+u = np.fft.fftfreq(P) * P; v = np.fft.fftfreq(Q) * Q
+U, V = np.meshgrid(u, v); D = np.hypot(U, V)
+H = 1 / (1 + (D / D0) ** (2 * n))             # Butterworth low-pass
+out = np.fft.ifft2(np.fft.fft2(padded) * H).real[:h, :w]
+```
+
+## Try it in the lab
+
+<TryIt method="ideal-filter" params={{type: "low", D0: 20}} sample="strong-edges" label="See the ringing of an ideal low-pass" />
+
+<TryIt method="butterworth-filter" params={{type: "low", D0: 40, order: 2}} sample="strong-edges" />
+
+<TryIt method="gaussian-freq-filter" params={{type: "high", D0: 30}} sample="strong-edges" label="A Gaussian high-pass" />

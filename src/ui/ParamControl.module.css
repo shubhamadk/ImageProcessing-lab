@@ -1,0 +1,7 @@
+.row { margin-bottom: 0.9rem; }
+.label { display: block; font-weight: 500; margin-bottom: 0.2rem; }
+.check { display: flex; gap: 0.5rem; align-items: center; font-weight: 500; }
+.pair { display: flex; gap: 0.5rem; align-items: center; }
+.pair input[type='range'] { flex: 1; min-width: 0; }
+.pair input[type='number'] { width: 5.5rem; }
+.help { margin: 0.25rem 0 0; font-size: 0.875rem; color: var(--muted); }

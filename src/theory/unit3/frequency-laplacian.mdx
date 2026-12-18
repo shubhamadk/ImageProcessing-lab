@@ -1,0 +1,50 @@
+# The Laplacian in the frequency domain
+
+## The idea in plain words
+
+Taking a second derivative in space is the same as multiplying the transform by a number that grows with the square of the frequency. So the Laplacian, which you met as a small kernel in Unit 2, can also be done as a filter in the frequency domain. Low frequencies are barely changed, and high frequencies are multiplied by large numbers, which is why the Laplacian sharpens and why it amplifies noise.
+
+## A picture to look at
+
+The filter is a bowl: zero at the centre and growing more negative with distance. Subtracting the filtered image from the original ($g = f - \nabla^2 f$) adds back the high-frequency detail.
+
+## Definition and formula
+
+$$H(u,v) = -4\pi^2\left[\left(\frac{u}{P}\right)^2 + \left(\frac{v}{Q}\right)^2\right] \qquad \nabla^2 f = \mathcal{F}^{-1}\{ H F \} \qquad g = f - \nabla^2 f$$
+
+$(u,v)$ are the frequency offsets from the centre of the padded $P \times Q$ spectrum. This is the exact response of the continuous Laplacian for pixels one unit apart. The small spatial kernel $\begin{pmatrix}0&1&0\\1&-4&1\\0&1&0\end{pmatrix}$ is a sampled version of it, with a response of $2\cos(2\pi u/P) + 2\cos(2\pi v/Q) - 4$.
+
+## A worked example
+
+Take a pure cosine wave across a $P = 16$ wide image, with $k = 2$ cycles: $f(x) = \cos(2\pi \cdot 2x/16)$. Differentiating twice gives $f'' = -(2\pi \cdot 2/16)^2 f = -0.6169\, f$. So the filter value at $u = 2$ is
+$$H = -4\pi^2 (2/16)^2 = -0.6169.$$
+
+Compare with the 3 × 3 kernel's response at a lower frequency, $u/P = 1/16$ (one cycle in 16 pixels). The exact filter gives $-4\pi^2/256 = -0.15421$, and the kernel gives $2\cos(2\pi/16) - 2 = -0.15224$. They agree to about 1% at low frequencies, and the kernel departs from the exact filter at high frequencies.
+
+## Effect on noise, detail and edges
+
+- **Noise.** Noise is amplified strongly, since the filter grows as the square of the frequency.
+- **Fine detail.** The finest detail is boosted the most.
+- **Edges.** Edges get a positive and a negative band, and sharpening makes them crisper.
+
+## When to use it, and common mistakes
+
+Use it to see that spatial and frequency filtering are two views of the same operation, and when an exact derivative filter is wanted.
+
+Common mistakes:
+
+- Forgetting the sign. The filter is negative, so the sharpened image is $f - \nabla^2 f$.
+- Showing the signed response clipped. Draw it with zero at mid gray.
+- Expecting identical numbers to the 3 × 3 kernel. They are close at low frequencies only.
+
+## Python code
+
+```python
+H = -4 * np.pi**2 * ((U / P) ** 2 + (V / Q) ** 2)     # U, V are signed frequency grids
+lap = np.fft.ifft2(np.fft.fft2(padded) * H).real[:h, :w]
+sharp = img - lap
+```
+
+## Try it in the lab
+
+<TryIt method="freq-laplacian" sample="strong-edges" />

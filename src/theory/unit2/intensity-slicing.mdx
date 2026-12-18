@@ -1,0 +1,56 @@
+# Intensity-level slicing
+
+## The idea in plain words
+
+Intensity slicing highlights one band of gray levels. Every pixel inside the band is made bright, so that region stands out. The pixels outside can either keep their original values, to give context, or be set to black, to leave only the highlighted region.
+
+## A picture to look at
+
+<TransferCurve method="intensity-slicing" params={{A: 100, B: 150, background: 'keep'}} caption="Keeping the background: the curve follows s = r everywhere except in the band from 100 to 150, where it jumps to 255." />
+
+## Definition and formula
+
+$$s = \begin{cases} L-1 & A \le r \le B \\ r & \text{otherwise (keep the background)} \end{cases} \qquad\text{or}\qquad s = \begin{cases} L-1 & A \le r \le B \\ 0 & \text{otherwise} \end{cases}$$
+
+$[A, B]$ is the band to highlight. The two forms are the "with background" and "without background" versions.
+
+## A worked example
+
+Let $A = 100$, $B = 150$, $L = 256$.
+
+| $r$ | in the band? | $s$ keeping background | $s$ black background |
+|---|---|---|---|
+| 40 | no | 40 | 0 |
+| 100 | yes (edge of band) | 255 | 255 |
+| 125 | yes | 255 | 255 |
+| 150 | yes (edge of band) | 255 | 255 |
+| 200 | no | 200 | 0 |
+
+Both ends of the band are included.
+
+## Effect on noise, detail and edges
+
+- **Noise.** Noise inside the band shows up as white speckle.
+- **Fine detail.** Detail inside the band is lost (it is all white). Outside, it survives only if the background is kept.
+- **Edges.** Edges appear wherever a region enters or leaves the band.
+
+## When to use it, and common mistakes
+
+Use it to find all regions with a known gray range, such as one kind of tissue or material.
+
+Common mistakes:
+
+- Choosing a band that is too narrow, so part of the object is missed because its brightness varies.
+- Forgetting that the highlighted value replaces the original, so detail in the band is lost.
+
+## Python code
+
+```python
+mask = (img >= A) & (img <= B)
+keep = np.where(mask, 255, img)
+black = np.where(mask, 255, 0)
+```
+
+## Try it in the lab
+
+<TryIt method="intensity-slicing" params={{A: 120, B: 160}} sample="low-contrast" />

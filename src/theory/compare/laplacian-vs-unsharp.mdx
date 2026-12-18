@@ -1,0 +1,17 @@
+# Laplacian sharpening against unsharp masking
+
+Both methods add a measure of fine detail back to the image. They differ in how that detail is measured.
+
+| | Laplacian sharpening | Unsharp masking |
+|---|---|---|
+| Detail measure | Second derivative from a small kernel | Original minus a blurred copy |
+| Scale of detail | Fixed by the kernel (about one pixel) | Chosen by the blur radius $\sigma$ |
+| Strength control | None, unless the result is scaled | The amount $k$ |
+| Sensitivity to noise | Very high | High, but lower if $\sigma$ is larger |
+| Typical use | Teaching, quick sharpening of clean images | Photographs and scans |
+
+**Link between them.** Blurring with a Gaussian and subtracting is close to applying a Laplacian of Gaussian to the image. So unsharp masking is a Laplacian-style sharpener whose scale and strength you can set.
+
+**Sign warning.** With a negative-centre Laplacian kernel the sharpened image is $f - \nabla^2 f$. Unsharp masking is always $f + k(f - \bar f)$.
+
+Related: <a href="#/theory/unit2/laplacian">Laplacian</a>, <a href="#/theory/unit2/unsharp-masking">unsharp masking</a>, <a href="#/theory/unit2/high-boost">high-boost</a>.

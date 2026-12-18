@@ -1,0 +1,9 @@
+.figure { margin: 1rem 0; max-width: 26rem; }
+.curve { width: 100%; height: auto; color: var(--text); background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); }
+.figure figcaption { font-family: var(--font-ui); font-size: 0.875rem; color: var(--muted); margin-top: 0.3rem; }
+.slider { display: flex; flex-direction: column; gap: 0.25rem; font-family: var(--font-ui); font-size: 0.9375rem; margin-top: 0.5rem; }
+.bits { display: flex; gap: 0.25rem; margin: 0.75rem 0; font-family: var(--font-mono); }
+.bit { display: flex; flex-direction: column; align-items: center; min-width: 2.2rem; border: 1px solid var(--border); background: var(--surface); border-radius: var(--radius); padding: 0.2rem 0.3rem; }
+.bit span { font-size: 0.6875rem; color: var(--muted); font-family: var(--font-ui); }
+.on { background: var(--accent); color: var(--accent-contrast); border-color: var(--accent); }
+.on span { color: var(--accent-contrast); }

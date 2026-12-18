@@ -1,0 +1,15 @@
+.toolbar { display: flex; flex-wrap: wrap; gap: 0.5rem 1rem; align-items: center; justify-content: space-between; margin-bottom: 0.5rem; }
+.group { display: flex; gap: 0.25rem; flex-wrap: wrap; }
+.zoom { display: flex; gap: 0.4rem; align-items: center; font-size: 0.9375rem; }
+.stage { background: var(--image-surround); padding: 0.75rem; overflow: auto; border-radius: var(--radius); max-height: 70vh; }
+.frame { margin: 0 auto; max-width: 100%; }
+.frame:not([style]) { width: 100%; }
+.compare { position: relative; }
+.over { position: absolute; inset: 0; }
+.over canvas { width: 100% !important; height: 100% !important; }
+.divider { position: absolute; top: 0; bottom: 0; width: 2px; background: #fff; box-shadow: 0 0 0 1px #000; pointer-events: none; }
+.slider { display: flex; gap: 0.6rem; align-items: center; margin-top: 0.5rem; font-size: 0.9375rem; }
+.slider input { flex: 1; }
+.frame { position: relative; cursor: crosshair; }
+.marker { position: absolute; transform: translate(-50%, -50%); border: 2px solid #fff; outline: 1px solid #000; pointer-events: none; box-sizing: border-box; }
+.hint { margin: 0.4rem 0 0; font-size: 0.8125rem; color: var(--muted); }

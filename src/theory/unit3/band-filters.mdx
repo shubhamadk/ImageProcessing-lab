@@ -1,0 +1,61 @@
+# Band-reject and band-pass filters
+
+## The idea in plain words
+
+A band-reject filter removes a ring of frequencies and leaves everything inside and outside it. It is the right tool when the unwanted pattern has one frequency, as with interference from electrical equipment: the pattern shows as a pair of bright spikes in the spectrum, at the same distance from the centre, and the ring removes them. A band-pass filter is the opposite and keeps only that ring.
+
+## A picture to look at
+
+In the lab, open the magnitude spectrum of the *periodic noise* sample. Each stripe pattern shows as two spikes on opposite sides of the centre. The ring of a band-reject filter, with the right radius and a narrow width, passes through those spikes.
+
+## Definition and formula
+
+$$H_{\text{ideal}} = \begin{cases} 0 & D_0 - \tfrac{W}{2} \le D \le D_0 + \tfrac{W}{2} \\ 1 & \text{otherwise} \end{cases} \qquad H_{\text{Butterworth}} = \frac{1}{1 + \left[\dfrac{DW}{D^2 - D_0^2}\right]^{2n}} \qquad H_{\text{Gaussian}} = 1 - e^{-\left[\frac{D^2 - D_0^2}{DW}\right]^2}$$
+
+$$H_{\text{pass}} = 1 - H_{\text{reject}}$$
+
+$D_0$ is the radius of the middle of the band and $W$ is its width. In the Butterworth and Gaussian forms the filter is exactly 0 on the ring $D = D_0$.
+
+## A worked example
+
+With $D_0 = 8$, $W = 4$, and $n = 2$ for the Butterworth filter, the reject filter is:
+
+| $D$ | ideal | Butterworth | Gaussian |
+|---|---|---|---|
+| 4 | 1 | 0.9878 | 0.9999 |
+| 6 | 0 | 0.6494 | 0.7436 |
+| 8 | 0 | 0 | 0 |
+| 10 | 0 | 0.3962 | 0.5551 |
+| 12 | 1 | 0.8853 | 0.9378 |
+
+For example at $D = 10$ the Butterworth value is $1/\big(1 + (10 \cdot 4/(100 - 64))^4\big) = 1/(1 + 1.111^4) = 0.3962$, and the Gaussian value is $1 - e^{-(36/40)^2} = 1 - e^{-0.81} = 0.5551$. The band-pass values are one minus these.
+
+## Effect on noise, detail and edges
+
+- **Noise.** A band-reject filter removes noise whose frequency lies in the band, such as periodic interference. A band-pass filter keeps only noise in the band.
+- **Fine detail.** Detail whose frequency lies in the band is lost.
+- **Edges.** Edges are mostly untouched by a narrow band-reject filter.
+
+## When to use it, and common mistakes
+
+Use band-reject filters to remove periodic noise, and band-pass filters to see what such a filter removes.
+
+Common mistakes:
+
+- Making the band too wide, which removes real texture.
+- Placing the ring at the wrong radius. Read it off the spectrum (and measure from the centre).
+- Using an ideal band, which rings, when a Gaussian band will do.
+- Removing one spike of a pair. Both are removed by the ring, since it is symmetric about the centre.
+
+## Python code
+
+```python
+R = np.where((D >= D0 - W/2) & (D <= D0 + W/2), 0.0, 1.0)   # ideal band-reject
+out = np.fft.ifft2(np.fft.fft2(padded) * R).real[:h, :w]
+```
+
+## Try it in the lab
+
+<TryIt method="bandreject-filter" params={{profile: "gaussian", D0: 97, width: 12}} sample="periodic-noise" label="Remove one of the stripe patterns" />
+
+<TryIt method="bandpass-filter" params={{profile: "gaussian", D0: 97, width: 12}} sample="periodic-noise" label="See only the stripes" />

@@ -1,0 +1,73 @@
+# Histogram equalization
+
+## The idea in plain words
+
+A histogram counts how many pixels have each gray level. If most pixels crowd into a few levels, the image looks flat. Histogram equalization re-labels the gray levels so the pixels are spread out as evenly as possible across the whole range. The re-labelling uses the running total of the histogram: levels that hold many pixels get stretched apart, and levels that hold few get squeezed together.
+
+## A picture to look at
+
+The counts for the worked example below, before and after.
+
+<HistogramBars counts={[3, 4, 2, 1, 1, 2, 1, 2]} title="Before: counts per level (L = 8)" />
+
+<HistogramBars counts={[0, 3, 0, 4, 3, 1, 3, 2]} title="After equalization" />
+
+## Definition and formula
+
+$$s_k = \operatorname{round}\!\left( (L-1) \sum_{j=0}^{k} \frac{n_j}{MN} \right)$$
+
+$r_k$ is the $k$-th gray level and $s_k$ is the level it is mapped to. $n_j$ is the number of pixels with level $j$, and $MN$ is the total number of pixels. The sum is the cumulative distribution function (CDF): the fraction of pixels at level $k$ or below. Halves round up.
+
+## A worked example
+
+A 4 × 4 image with 3 bits ($L = 8$, so levels 0 to 7), and $MN = 16$:
+
+<Matrix rows={[[0, 0, 0, 1], [1, 1, 1, 2], [2, 3, 4, 5], [5, 6, 7, 7]]} caption="Input" />
+
+| $r_k$ | $n_k$ | running total | CDF | $7 \times$ CDF | $s_k$ |
+|---|---|---|---|---|---|
+| 0 | 3 | 3 | 0.1875 | 1.3125 | 1 |
+| 1 | 4 | 7 | 0.4375 | 3.0625 | 3 |
+| 2 | 2 | 9 | 0.5625 | 3.9375 | 4 |
+| 3 | 1 | 10 | 0.625 | 4.375 | 4 |
+| 4 | 1 | 11 | 0.6875 | 4.8125 | 5 |
+| 5 | 2 | 13 | 0.8125 | 5.6875 | 6 |
+| 6 | 1 | 14 | 0.875 | 6.125 | 6 |
+| 7 | 2 | 16 | 1 | 7 | 7 |
+
+Output image, replacing each $r_k$ by $s_k$:
+
+<Matrix rows={[[1, 1, 1, 3], [3, 3, 3, 4], [4, 4, 5, 6], [6, 6, 7, 7]]} caption="Output" />
+
+The output uses levels 1 to 7 instead of 0 to 7, and its histogram is flatter but not perfectly flat. Input levels 2 and 3 both map to 4, and levels 5 and 6 both map to 6, so output level 4 holds 3 pixels and output level 6 holds 3. Pixels that share one input level always go to the same output level, so they can never be split to even things out further.
+
+## Effect on noise, detail and edges
+
+- **Noise.** Noise in flat, common gray ranges is stretched and becomes more visible.
+- **Fine detail.** Detail in crowded gray ranges gains contrast. Rare ranges are squeezed together.
+- **Edges.** Edges between common gray levels become stronger.
+
+## When to use it, and common mistakes
+
+Use it on images with a narrow histogram, such as hazy or under-exposed photographs, or to bring images to a common brightness distribution before comparing them.
+
+Common mistakes:
+
+- Expecting a perfectly flat output histogram. With few gray levels it cannot be.
+- Using it on an image that is already well exposed. It can make it harsher.
+- Applying it to a noisy image without thought: it boosts the noise in the dominant gray range.
+- Confusing it with contrast stretching. Stretching is a straight line; equalization follows the image's own CDF.
+
+## Python code
+
+```python
+hist = np.bincount(img.ravel(), minlength=256)
+cdf = hist.cumsum() / img.size
+lut = np.floor(255 * cdf + 0.5).astype(np.uint8)   # halves round up
+s = lut[img]
+# OpenCV's cv2.equalizeHist subtracts the smallest CDF value first, so it differs slightly.
+```
+
+## Try it in the lab
+
+<TryIt method="histogram-equalization" sample="low-contrast" />

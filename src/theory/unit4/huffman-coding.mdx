@@ -1,0 +1,82 @@
+# Entropy and Huffman coding
+
+## The idea in plain words
+
+When some values occur more often than others, you can store the common ones with short codes and the rare ones with long codes, and the file gets smaller without losing anything. **Entropy** measures the smallest average number of bits per symbol that any lossless code can reach for a given set of probabilities. **Huffman coding** builds a code that gets as close to that limit as a code with whole numbers of bits can. It works by repeatedly joining the two least likely symbols until only one is left, and reading each symbol's bits off the joins.
+
+## A picture to look at
+
+Six symbols with probabilities 0.4, 0.3, 0.1, 0.1, 0.06 and 0.04. Each column lists the probabilities, largest first. The two smallest of a column are joined to make the next column.
+
+| Step 1 | Step 2 | Step 3 | Step 4 | Step 5 |
+|---|---|---|---|---|
+| a1 (0.4) | a1 (0.4) | a1 (0.4) | a1 (0.4) | (a2+((a6+a5)+(a3+a4))) (0.6) |
+| a2 (0.3) | a2 (0.3) | a2 (0.3) | a2 (0.3) | a1 (0.4) |
+| a3 (0.1) | a3 (0.1) | (a3+a4) (0.2) | ((a6+a5)+(a3+a4)) (0.3) |  |
+| a4 (0.1) | a4 (0.1) | (a6+a5) (0.1) |  |  |
+| a5 (0.06) | (a6+a5) (0.1) |  |  |  |
+| a6 (0.04) |  |  |  |  |
+
+The smaller of each pair joined gets bit 0 and the other bit 1. Reading the bits from the last join back to each symbol gives its code.
+
+## Definition and formula
+
+$$H = -\sum_{i} p_i \log_2 p_i \qquad L_{\text{avg}} = \sum_i p_i\, \ell_i \qquad C = \frac{\text{bits per symbol before}}{L_{\text{avg}}} \qquad R = 1 - \frac{1}{C}$$
+
+$p_i$ is the probability of symbol $i$ and $\ell_i$ is the length of its code. $H$ is the entropy in bits per symbol, $L_{\text{avg}}$ the average code length, $C$ the compression ratio, and $R$ the relative redundancy. Huffman codes satisfy $H \le L_{\text{avg}} < H + 1$. The efficiency is $H / L_{\text{avg}}$.
+
+**Rules used on this site.** The two smallest weights are joined at each step, the smaller of the two gets bit 0 and the other 1, and equal weights are taken in the order you typed them. Other tie-breaks give different codes with the same average length; a code that is correct but different from the textbook is not wrong.
+
+## A worked example
+
+| symbol | probability $p$ | code | length $\ell$ | $p \cdot \ell$ |
+|---|---|---|---|---|
+| a1 | 0.4 | `0` | 1 | 0.4 |
+| a2 | 0.3 | `10` | 2 | 0.6 |
+| a3 | 0.1 | `1110` | 4 | 0.4 |
+| a4 | 0.1 | `1111` | 4 | 0.4 |
+| a5 | 0.06 | `1101` | 4 | 0.24 |
+| a6 | 0.04 | `1100` | 4 | 0.16 |
+
+$L_{\text{avg}} = 2.2$ bits per symbol, and the entropy is $H = 2.144$ bits per symbol, so the efficiency is $H/L_{\text{avg}} = 0.9743$.
+
+A fixed-length code for six symbols needs $\lceil \log_2 6 \rceil = 3$ bits per symbol, so $C = 3/2.2 = 1.364$ and $R = 1 - 1/C = 0.267$.
+
+The codes are prefix-free: no code is the beginning of another, so a stream of bits can be read without gaps. For example `0101110` decodes as a1, a2, a3.
+
+## Effect on noise, detail and edges
+
+- **Noise.** Huffman coding is lossless, so noise, detail and edges are exactly preserved. This section has no effect on the picture; what changes is the file size.
+- **Fine detail.** Nothing is lost.
+- **Edges.** Nothing is lost.
+
+## When to use it, and common mistakes
+
+Use Huffman coding when the symbols have clearly unequal probabilities. On a photograph the gray levels are often spread widely, so the gain from coding each pixel alone is small; coding the differences between neighbouring pixels, or using run-length coding first, does much better.
+
+Common mistakes:
+
+- Forgetting that the code table must also be stored.
+- Giving 0 and 1 to the wrong sides and then comparing with a different textbook answer. Any consistent choice is correct.
+- Comparing $L_{\text{avg}}$ with the entropy of a different probability set.
+- Expecting $L_{\text{avg}}$ to equal $H$. It does only when every probability is a power of $\tfrac12$.
+
+## Python code
+
+```python
+import heapq
+def huffman(freq):
+    heap = [[w, i, [s, ""]] for i, (s, w) in enumerate(freq.items())]
+    heapq.heapify(heap)
+    n = len(heap)
+    while len(heap) > 1:
+        a = heapq.heappop(heap); b = heapq.heappop(heap)
+        for pair in a[2:]: pair[1] = '0' + pair[1]
+        for pair in b[2:]: pair[1] = '1' + pair[1]
+        heapq.heappush(heap, [a[0] + b[0], n, *a[2:], *b[2:]]); n += 1
+    return dict(heap[0][2:])
+```
+
+## Try it in the lab
+
+<TryIt view="coding" label="Build Huffman codes in the coding lab" />

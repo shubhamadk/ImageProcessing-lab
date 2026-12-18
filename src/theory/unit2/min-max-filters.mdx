@@ -1,0 +1,52 @@
+# Min and max filters
+
+## The idea in plain words
+
+The min filter replaces each pixel by the smallest value in its window. The max filter uses the largest. Taking the minimum makes dark areas grow and bright details shrink. Taking the maximum does the opposite. They are the gray-level versions of erosion and dilation, which you will meet again in Unit 5.
+
+## A picture to look at
+
+<Matrix rows={[[10, 12, 11], [9, 255, 13], [10, 11, 12]]} caption="The window from the median page" centre />
+
+## Definition and formula
+
+$$g_{\min}(x,y) = \min_{(i,j) \in W} f(x+i,\,y+j) \qquad g_{\max}(x,y) = \max_{(i,j) \in W} f(x+i,\,y+j)$$
+
+$W$ is the set of offsets in the window. The midpoint filter used for restoration in Unit 4 is the average of these two.
+
+## A worked example
+
+For the window above, the sorted values are 9, 10, 10, 11, 11, 12, 12, 13, 255.
+
+- Min filter: the first value, **9**.
+- Max filter: the last value, **255**.
+
+The 255 spike decides the maximum, so a max filter makes a bright spike spread over the whole window. The min filter ignores it completely, which is why min removes salt (bright) noise and max removes pepper (dark) noise.
+
+## Effect on noise, detail and edges
+
+- **Noise.** Min removes bright (salt) noise but enlarges dark (pepper) noise. Max does the reverse.
+- **Fine detail.** Min thins bright details and grows dark ones. Max does the opposite.
+- **Edges.** Min moves bright edges inward. Max moves them outward.
+
+## When to use it, and common mistakes
+
+Use min to remove bright specks or shrink bright objects, and max to remove dark specks or find the brightest point in a region.
+
+Common mistakes:
+
+- Using them for general noise removal. They shift the average brightness of the whole image.
+- Using min on pepper noise, which makes it worse.
+
+## Python code
+
+```python
+mn = scipy.ndimage.minimum_filter(img, size=3, mode="mirror")
+mx = scipy.ndimage.maximum_filter(img, size=3, mode="mirror")
+```
+
+## Try it in the lab
+
+<TryIt method="min-filter" sample="strong-edges" />
+
+<TryIt method="max-filter" sample="strong-edges" />

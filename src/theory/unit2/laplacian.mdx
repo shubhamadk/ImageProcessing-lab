@@ -1,0 +1,58 @@
+# Laplacian
+
+## The idea in plain words
+
+The Laplacian measures how different a pixel is from its neighbours. In a flat area the answer is zero. At a bright pixel with darker neighbours the answer is strongly negative, and at a dark pixel with brighter neighbours it is strongly positive. Because it responds to any quick change, it highlights edges, lines and noise. Subtracting a little of it from the original sharpens the picture.
+
+## A picture to look at
+
+<Kernel rows={[[0, 1, 0], [1, -4, 1], [0, 1, 0]]} caption="4-neighbour Laplacian kernel" />
+<Kernel rows={[[1, 1, 1], [1, -8, 1], [1, 1, 1]]} caption="8-neighbour Laplacian kernel" />
+
+## Definition and formula
+
+$$\nabla^2 f \approx f(x+1,y) + f(x-1,y) + f(x,y+1) + f(x,y-1) - 4 f(x,y) \qquad g = f + c\,\nabla^2 f$$
+
+The first formula is the 4-neighbour kernel. The 8-neighbour kernel also includes the diagonals and has $-8$ at the centre. In the sharpening formula, $c = -1$ for kernels with a negative centre (as here) and $c = +1$ for kernels with a positive centre.
+
+## A worked example
+
+A bright pixel with darker neighbours:
+
+<Matrix rows={[[10, 10, 10], [10, 20, 10], [10, 10, 10]]} caption="Neighbourhood" centre />
+
+**4-neighbour:** $\nabla^2 f = 10 + 10 + 10 + 10 - 4(20) = -40$. Sharpened: $g = f - \nabla^2 f = 20 - (-40) = 60$.
+
+**8-neighbour:** $\nabla^2 f = 8(10) - 8(20) = -80$. Sharpened: $g = 20 - (-80) = 100$.
+
+In a flat area of 10s, $\nabla^2 f = 40 - 40 = 0$, so $g = f$: sharpening leaves flat areas alone. The raw response is negative here, so the lab draws it with zero at mid gray.
+
+## Effect on noise, detail and edges
+
+- **Noise.** Noise is strongly amplified.
+- **Fine detail.** Fine detail and texture are emphasised.
+- **Edges.** Each edge gets a positive band on one side and a negative band on the other. Sharpening makes edges crisper.
+
+## When to use it, and common mistakes
+
+Use it to sharpen a soft, clean image, or to see where intensity changes quickly.
+
+Common mistakes:
+
+- Adding the Laplacian when the centre is negative. The sign must follow the kernel: subtract for a negative centre.
+- Showing the raw response clipped to 0–255. Negative values vanish; scale it so zero is mid gray.
+- Sharpening a noisy image without smoothing it first.
+
+## Python code
+
+```python
+k = np.array([[0, 1, 0], [1, -4, 1], [0, 1, 0]], dtype=np.float32)
+lap = cv2.filter2D(img.astype(np.float32), -1, k, borderType=cv2.BORDER_REFLECT_101)
+sharp = np.clip(img - lap, 0, 255)
+```
+
+## Try it in the lab
+
+<TryIt method="laplacian" sample="strong-edges" />
+
+<TryIt method="laplacian" params={{output: "laplacian"}} sample="strong-edges" label="See the raw Laplacian response" />

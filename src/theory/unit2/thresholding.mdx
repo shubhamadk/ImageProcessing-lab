@@ -1,0 +1,59 @@
+# Thresholding
+
+## The idea in plain words
+
+Thresholding asks one question of every pixel: is it at least as bright as the cut-off? If yes, the pixel becomes white. If no, it becomes black. The result has just two gray levels, so the image becomes a black-and-white map of where the bright regions are.
+
+## A picture to look at
+
+<TransferCurve method="threshold" params={{T: 100}} caption="A step: every input below 100 gives 0, every input from 100 up gives 255." />
+
+## Definition and formula
+
+$$s = \begin{cases} L-1 & r \ge T \\ 0 & r < T \end{cases}$$
+
+$T$ is the threshold. Some textbooks and libraries use $r > T$ instead of $r \ge T$; the difference only matters for pixels exactly equal to $T$.
+
+## A worked example
+
+Let $T = 100$ and $L = 256$.
+
+<Matrix rows={[[90, 100, 101], [20, 250, 99]]} caption="Input r" />
+
+| $r$ | comparison | $s$ |
+|---|---|---|
+| 90 | $90 < 100$ | 0 |
+| 100 | $100 \ge 100$ | 255 |
+| 101 | $101 \ge 100$ | 255 |
+| 20 | $20 < 100$ | 0 |
+| 250 | $250 \ge 100$ | 255 |
+| 99 | $99 < 100$ | 0 |
+
+<Matrix rows={[[0, 255, 255], [0, 255, 0]]} caption="Output s" />
+
+## Effect on noise, detail and edges
+
+- **Noise.** Pixels close to the threshold flip at random, giving speckle.
+- **Fine detail.** All gray detail is lost. Only the black and white split remains.
+- **Edges.** Edges become sharp steps, but only where the two sides lie on different sides of $T$.
+
+## When to use it, and common mistakes
+
+Use it to separate a bright object from a dark background, or the reverse, when their gray levels are clearly different. A histogram with two separated peaks is the classic sign that it will work.
+
+Common mistakes:
+
+- Using one global threshold on unevenly lit images. Part of the page will be lost. Adaptive methods (Unit 6) handle this.
+- Picking $T$ by guessing. Unit 6 shows how Otsu's method picks it from the histogram.
+- Applying it to a noisy image without smoothing first.
+
+## Python code
+
+```python
+mask = img >= T
+s = np.where(mask, 255, 0).astype(np.uint8)
+```
+
+## Try it in the lab
+
+<TryIt method="threshold" params={{T: 110}} sample="document" />

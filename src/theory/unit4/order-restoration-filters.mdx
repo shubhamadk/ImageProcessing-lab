@@ -1,0 +1,63 @@
+# Order-statistic restoration filters
+
+## The idea in plain words
+
+Order-statistic filters sort the pixels in the window and pick from the sorted list. You have already met the median, minimum and maximum filters in Unit 2. Two more are used for restoration. The **midpoint** filter averages the smallest and the largest values, and the **alpha-trimmed mean** filter drops some values at both ends of the sorted list and averages the rest. Alpha-trimming sits between the mean filter (drop nothing) and the median filter (drop everything except the middle).
+
+## A picture to look at
+
+One window of nine pixels in which most values are near 14, one is a white spike (255) and one is a black spike (0). The sorted list is the whole story.
+
+<Matrix rows={[[12, 14, 13], [15, 255, 16], [11, 0, 14]]} caption="Window" centre />
+
+## Definition and formula
+
+$$\text{midpoint: } \tfrac12\big[\max f + \min f\big] \qquad \text{alpha-trimmed: } \frac{1}{mn - d}\sum_{\text{kept}} f$$
+
+For the alpha-trimmed mean the $mn$ values are sorted, the $d/2$ lowest and $d/2$ highest are removed, and the remaining $mn - d$ are averaged. With $d = 0$ this is the arithmetic mean, and with $d = mn - 1$ it is the median.
+
+## A worked example
+
+Sorted list: 0, 11, 12, 13, 14, 14, 15, 16, 255.
+
+| filter | calculation | result |
+|---|---|---|
+| arithmetic mean | $(350)/9$ | 38.89 |
+| median | the 5th value | 14 |
+| minimum | first | 0 |
+| maximum | last | 255 |
+| midpoint | $(0 + 255)/2$ | 127.5 |
+| alpha-trimmed, $d = 4$ | drop 0, 11 and 16, 255; mean of 12, 13, 14, 14, 15 | 13.6 |
+
+The window mixes two kinds of damage, a black and a white spike, and each simple filter fails: the mean is pulled to 38.9 and the midpoint is 127.5, far from the true value near 14. The median and the alpha-trimmed mean both land close to it.
+
+## Effect on noise, detail and edges
+
+- **Noise.** Median handles salt-and-pepper. Midpoint suits Gaussian and uniform noise. Alpha-trimmed handles a mixture of both.
+- **Fine detail.** Alpha-trimmed keeps more detail than the median when $d$ is small, and behaves like the median when $d$ is large.
+- **Edges.** Edges stay fairly sharp with the median and alpha-trimmed filters.
+
+## When to use it, and common mistakes
+
+Use alpha-trimmed mean when an image has both impulse and Gaussian-like noise, and midpoint when the noise is of the Gaussian or uniform kind and there are no spikes.
+
+Common mistakes:
+
+- Using the midpoint filter on an image with spikes. A spike is the minimum or maximum, so it is used directly.
+- Trimming too few values, so some spikes stay, or too many, so the filter loses detail.
+- Using an odd $d$. The same number must be removed from each end, so $d$ is even.
+
+## Python code
+
+```python
+def alpha(x, d):
+    s = np.sort(x); t = d // 2
+    return s[t:len(s) - t].mean()
+out = scipy.ndimage.generic_filter(img.astype(float), alpha, size=5, mode="mirror", extra_arguments=(6,))
+```
+
+## Try it in the lab
+
+<TryIt method="alpha-trimmed-mean-filter" params={{size: 5, d: 8}} sample="strong-edges" />
+
+<TryIt method="midpoint-filter" sample="strong-edges" />

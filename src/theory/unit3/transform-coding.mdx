@@ -1,0 +1,73 @@
+# Transform coding: DCT, Haar and Hadamard
+
+## The idea in plain words
+
+A transform re-writes an image as a list of coefficients, one for each of a set of basis patterns. For many pictures most of the picture's energy ends up in a few coefficients, and the rest are small. Keep only the biggest ones, set the others to zero, and transform back, and you get a close copy of the picture from far less data. This is the idea behind JPEG, which uses the discrete cosine transform (DCT). The Haar and Hadamard transforms work the same way with different basis patterns: steps and square waves, instead of cosines.
+
+## A picture to look at
+
+In the lab, choose a transform and a percentage of coefficients to keep. Try 2% with each of the three on the *low contrast* sample: the DCT result is a smooth picture, the Haar result is built from blocks, and the Hadamard result is built from bars.
+
+## Definition and formula
+
+$$X(u) = \alpha(u)\sum_{n=0}^{N-1} x(n)\cos\frac{(2n+1)u\pi}{2N}, \quad \alpha(0)=\sqrt{\tfrac1N},\;\alpha(u)=\sqrt{\tfrac2N}\;(u>0) \qquad \text{(DCT)}$$
+
+$$\text{Haar: } \left(\frac{a+b}{\sqrt2},\ \frac{a-b}{\sqrt2}\right) \text{ repeated on the sums} \qquad \text{Hadamard: } X = \frac{1}{\sqrt N} H_N\, x$$
+
+where $H_N$ is the matrix of $+1$ and $-1$ entries built from $H_2 = \begin{pmatrix}1&1\\1&-1\end{pmatrix}$ by $H_{2N} = \begin{pmatrix}H_N&H_N\\H_N&-H_N\end{pmatrix}$. In 2-D the transform is applied to every row and then every column. All three are *orthonormal*: they preserve the total energy $\sum x^2$, so the squared error from dropping coefficients is exactly the sum of the squares of the dropped coefficients.
+
+**Steps on this site.** Pad the image to powers of two by repeating the edge pixels, transform the whole image, keep the largest coefficients by magnitude, transform back, and crop. Real JPEG works on 8 × 8 blocks instead.
+
+## A worked example
+
+Transform the four samples $x = (10, 12, 14, 16)$, a slowly rising ramp. The total energy is $\sum x^2 = 696$.
+
+| transform | coefficients | sum of squares |
+|---|---|---|
+| DCT | 26, -4.461, 0, -0.317 | 696 |
+| Haar | 26, -4, -1.414, -1.414 | 696 |
+| Hadamard | 26, -2, -4, 0 | 696 |
+
+All three sums equal 696, which shows that the transforms preserve energy. For the DCT, nearly all of it is in the first coefficient, $26$, which is the average times $\sqrt{N} = 2$: $13 \times 2 = 26$.
+
+Now keep only the 2 largest coefficients and set the others to zero. The squared error is the energy of the dropped ones:
+
+- DCT: $0.101$
+- Haar: $4$
+- Hadamard: $4$
+
+The DCT loses the least because a ramp is smooth and its cosines match it well.
+
+## Effect on noise, detail and edges
+
+- **Noise.** Noise is spread over many small coefficients, so dropping small coefficients removes much of it and the picture looks smoother.
+- **Fine detail.** Fine detail needs many coefficients, so it goes first. Smooth areas survive.
+- **Edges.** Edges need many coefficients too, so they blur or ring, and Haar and Hadamard turn them blocky.
+
+## When to use it, and common mistakes
+
+Use it to see why most of an image's visual content lives in a few low-frequency coefficients, and to compare how well different transforms pack energy.
+
+Common mistakes:
+
+- Keeping coefficients by position instead of by size when the aim is the best approximation for the number kept.
+- Forgetting that the percentage counts the padded image's coefficients. The lab states the exact numbers.
+- Comparing a whole-image transform with JPEG at the same percentage. JPEG works in blocks and quantises the coefficients.
+
+## Python code
+
+```python
+from scipy.fft import dctn, idctn
+C = dctn(img.astype(float), norm="ortho")
+threshold = np.sort(np.abs(C).ravel())[-keep]      # keep the largest `keep` coefficients
+C[np.abs(C) < threshold] = 0
+rebuilt = idctn(C, norm="ortho")
+```
+
+## Try it in the lab
+
+<TryIt method="dct-compress" params={{percent: 2}} sample="low-contrast" />
+
+<TryIt method="haar-compress" params={{percent: 2}} sample="low-contrast" />
+
+<TryIt method="hadamard-compress" params={{percent: 2}} sample="low-contrast" />

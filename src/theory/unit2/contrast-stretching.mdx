@@ -1,0 +1,54 @@
+# Contrast stretching
+
+## The idea in plain words
+
+A low-contrast image uses only a narrow band of gray levels, so everything looks flat and gray. Contrast stretching spreads that band over a wider range. Imagine pulling the two ends of a rubber band apart: gray levels that were close together move further apart, and differences become easier to see.
+
+## A picture to look at
+
+<TransferCurve method="contrast-stretch" params={{mode: 'manual', r1: 50, s1: 20, r2: 200, s2: 230}} caption="A piecewise-linear curve through (0, 0), (r₁, s₁), (r₂, s₂) and (255, 255). The steep middle section is where contrast is gained." />
+
+## Definition and formula
+
+$$s = \begin{cases} \dfrac{s_1}{r_1}\, r & r < r_1 \\[2mm] s_1 + \dfrac{s_2 - s_1}{r_2 - r_1}\,(r - r_1) & r_1 \le r \le r_2 \\[2mm] s_2 + \dfrac{(L-1) - s_2}{(L-1) - r_2}\,(r - r_2) & r > r_2 \end{cases}$$
+
+The two control points $(r_1, s_1)$ and $(r_2, s_2)$ define the curve; the curve also passes through $(0,0)$ and $(L-1, L-1)$. If $s_1 = 0$ and $s_2 = L-1$, with $r_1$ and $r_2$ the darkest and brightest levels in the image, the result is a full stretch of the used range.
+
+## A worked example
+
+Control points $(r_1, s_1) = (50, 20)$ and $(r_2, s_2) = (200, 230)$, with $L = 256$.
+
+| $r$ | segment | calculation | $s$ |
+|---|---|---|---|
+| 30 | below $r_1$ | $\frac{20}{50} \times 30$ | 12 |
+| 125 | between | $20 + \frac{210}{150} \times 75$ | 125 |
+| 225 | above $r_2$ | $230 + \frac{25}{55} \times 25$ | 241.36 → 241 |
+
+The middle slope is $210/150 = 1.4$, so differences between gray levels in that band are multiplied by 1.4.
+
+## Effect on noise, detail and edges
+
+- **Noise.** Noise is stretched along with the signal, so it becomes more visible.
+- **Fine detail.** Detail inside the stretched band gains contrast. Detail outside it is compressed.
+- **Edges.** Edges between levels inside the band become stronger.
+
+## When to use it, and common mistakes
+
+Use it on a washed-out image whose histogram sits in a narrow band. Look at the histogram first: the band you want to stretch should be clear.
+
+Common mistakes:
+
+- Stretching an image that already uses the whole range. Nothing changes.
+- Choosing $r_1 = r_2$. The middle slope has a zero denominator.
+- Expecting new information. Stretching spreads out existing levels; it cannot recover levels that were never recorded.
+
+## Python code
+
+```python
+lo, hi = img.min(), img.max()
+s = ((img - lo) * 255.0 / (hi - lo)).astype(np.uint8)   # full stretch
+```
+
+## Try it in the lab
+
+<TryIt method="contrast-stretch" sample="low-contrast" />

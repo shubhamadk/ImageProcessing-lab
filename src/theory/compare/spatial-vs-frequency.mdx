@@ -1,0 +1,19 @@
+# Spatial against frequency domain filtering
+
+Filtering an image with a kernel in space gives the same result as multiplying its Fourier transform by the transform of the kernel. This is the *convolution theorem*. So every linear filter can be described either way.
+
+| | Spatial domain | Frequency domain |
+|---|---|---|
+| Operation | Slide a kernel over the image, multiply and add | Transform, multiply by $H(u,v)$, transform back |
+| Cost for an $n \times n$ kernel on an $M \times M$ image | about $n^2 M^2$ operations | about $M^2 \log_2 M$ operations, whatever the filter |
+| Best for | Small kernels (3 × 3, 5 × 5) | Large filters, and filters designed by frequency |
+| Border handling | Choose reflect, zero or replicate | Zero padding, to avoid wraparound |
+| Non-linear filters (median, min, max) | Possible | Not possible: there is no kernel |
+| Designing a filter | By its effect on neighbours | By which frequencies to keep or remove |
+| Periodic noise | Hard | Easy: remove the spikes |
+
+**Same operation, two views.** A Gaussian blur in space with standard deviation $\sigma$ is a Gaussian low-pass in frequency with $D_0 \propto 1/\sigma$. The 3 × 3 Laplacian kernel is a sampled version of the $-4\pi^2 D^2$ filter. The *median* has no frequency-domain version because it is not linear.
+
+**Rule of thumb.** Use a small spatial kernel for quick local work, and the frequency domain when the problem is described by frequency: periodic noise, a known blur, or a very large smoothing window.
+
+Related: <a href="#/theory/unit3/frequency-filters">frequency filters</a>, <a href="#/theory/unit2/gaussian-filter">Gaussian filter</a>, <a href="#/theory/unit2/laplacian">Laplacian</a>.

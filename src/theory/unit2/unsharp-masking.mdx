@@ -1,0 +1,53 @@
+# Unsharp masking
+
+## The idea in plain words
+
+Unsharp masking sounds backwards, but the idea is simple. Blur the image, subtract the blur from the original to get a "mask" of just the fine detail, and add some of that mask back to the original. Edges and fine texture get a boost; broad, smooth areas are unchanged. The name comes from darkroom photography, where a blurred (unsharp) negative was used to make the mask.
+
+## A picture to look at
+
+Three images are involved: the original $f$, its blurred copy $\bar f$, and the mask $f - \bar f$. The mask is close to zero in flat areas and large near edges.
+
+## Definition and formula
+
+$$g_{\text{mask}} = f - \bar f \qquad\qquad g = f + k\, g_{\text{mask}}$$
+
+$\bar f$ is the blurred image, here from a Gaussian filter. $k$ is the amount: $k = 1$ is classic unsharp masking and $k > 1$ is called high-boost. A larger $k$ gives a stronger effect.
+
+## A worked example
+
+Use the neighbourhood from the Laplacian page, a 20 among 10s, and the 3 × 3 Gaussian kernel with $\sigma = 1$ from the Gaussian page (centre weight 0.2042, edge 0.1238, corner 0.0751).
+
+- Blurred value: $\bar f = 20(0.2042) + 4(10)(0.1238) + 4(10)(0.0751) = 12.04$.
+- Mask: $f - \bar f = 20 - 12.04 = 7.96$.
+- Sharpened with $k = 1$: $g = 20 + 7.96 = 27.96$.
+- Sharpened with $k = 2$: $g = 20 + 2(7.96) = 35.92$.
+
+In a flat area, $f = \bar f$, so the mask is 0 and $g = f$.
+
+## Effect on noise, detail and edges
+
+- **Noise.** Noise of the size that survives the blur is amplified.
+- **Fine detail.** Detail around the blur scale is emphasised.
+- **Edges.** Edges are crisper, with a thin bright and dark halo on each side.
+
+## When to use it, and common mistakes
+
+Use it to sharpen photographs and scans. It is easier to control than a fixed sharpening kernel: $\sigma$ picks the scale of detail and $k$ picks the strength.
+
+Common mistakes:
+
+- Using too large an amount, which causes halos and clipped highlights.
+- Blurring with a very small $\sigma$, which only sharpens noise.
+- Doing the subtraction on 8-bit integers, which wraps around. Compute in floating point.
+
+## Python code
+
+```python
+blur = cv2.GaussianBlur(img.astype(np.float32), (0, 0), sigma, borderType=cv2.BORDER_REFLECT_101)
+s = np.clip(img + k * (img - blur), 0, 255)
+```
+
+## Try it in the lab
+
+<TryIt method="unsharp-mask" params={{sigma: 1.5, amount: 1.5}} sample="fine-texture" />
