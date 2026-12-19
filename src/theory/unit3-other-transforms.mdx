@@ -1,0 +1,51 @@
+# DCT, Haar, and Walsh–Hadamard Transforms
+
+## 1. The idea in plain words
+
+The Discrete Fourier Transform is not the only orthogonal image basis. The Discrete Cosine Transform (DCT) uses pure real cosines to compact natural-image energy even more tightly (forming the backbone of JPEG). The Haar transform averages and differences neighbouring pixels across scales, and the Walsh–Hadamard transform uses only $\pm 1$ square waves for multiplier-free speed.
+
+## 2. An intuitive picture
+
+Instead of keeping all $N^2$ transform coefficients, sort them by magnitude and discard the tiny ones (say keeping only the top $10\%$). A transform with strong **energy compaction** retains $98\%+$ of total signal variance in that tiny subset, giving crisp reconstructions with minimal distortion.
+
+## 3. Definition and formula
+
+- **Orthonormal 1-D DCT-II:**
+
+$$C(u) = \alpha(u) \sum_{x=0}^{N-1} f(x) \cos\!\left[\frac{\pi(2x + 1)u}{2N}\right], \quad \alpha(0)=\sqrt{\tfrac{1}{N}},\; \alpha(u>0)=\sqrt{\tfrac{2}{N}}$$
+
+- **Normalized Haar pair:** $a = \dfrac{x_0 + x_1}{\sqrt{2}}$, $d = \dfrac{x_0 - x_1}{\sqrt{2}}$ applied recursively on approximation coefficients.
+- **Sylvester–Hadamard matrix:**
+
+$$H_{2^k} = \frac{1}{\sqrt{2}} \begin{bmatrix} H_{2^{k-1}} & H_{2^{k-1}} \\ H_{2^{k-1}} & -H_{2^{k-1}} \end{bmatrix}$$
+
+## 4. A small worked example
+
+Transform the 2-pixel signal $x = [10, 6]$ with normalized Haar and keep only the largest coefficient:
+
+- Approximation $a = (10 + 6)/\sqrt{2} = 16/\sqrt{2} \approx 11.31$.
+- Detail $d = (10 - 6)/\sqrt{2} = 4/\sqrt{2} \approx 2.83$.
+- Dropping $d$ retains $\frac{a^2}{a^2 + d^2} = \frac{128}{128 + 8} = 94.1\%$ of total signal energy and reconstructs $[8, 8]$.
+
+## 5. Effect on noise, detail and edges
+
+- **Noise:** Keeping top $5\%\text{–}15\%$ coefficients automatically discards weak high-frequency sensor grain.
+- **Detail and edges:** DCT excels on smooth shading with slight cosine ringing at extreme compression; Haar keeps piecewise-flat regions razor-sharp while turning low-rate ramps into square blocks; Hadamard preserves binary block steps naturally.
+
+## 6. When to use it, and common mistakes
+
+- **Use DCT** for energy compaction and transform coding; **Haar** for multi-scale localization and rapid decomposition; **Hadamard** when multipliers are unavailable.
+- **Common mistakes:** Confusing DFT wraparound discontinuities with DCT even reflection, or forgetting to scale orthonormal forward/inverse pairs consistently.
+
+## 7. Python code
+
+```python
+from scipy.fft import dctn, idctn
+import numpy as np
+
+coeffs = dctn(img, norm='ortho')
+cutoff = np.percentile(np.abs(coeffs), 100 - keep_pct)
+recon = np.clip(idctn(coeffs * (np.abs(coeffs) >= cutoff), norm='ortho'), 0, 255)
+```
+
+<TryInLab unit={3} methodId="dct-transform" label="Try 2-D DCT reconstruction in the lab" />

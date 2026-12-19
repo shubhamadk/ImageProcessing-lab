@@ -1,22 +1,13 @@
-# Dependencies
 node_modules/
-
-# Production build
 dist/
-
-# Playwright
-test-results/
 playwright-report/
+test-results/
 playwright/.cache/
-
-# Environment variables and secrets
+.vite/
+reference/
 .env
 .env.*
 !.env.example
-
-# Logs
 *.log
-
-# OS files
 .DS_Store
 Thumbs.db

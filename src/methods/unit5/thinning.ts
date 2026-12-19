@@ -1,28 +1,67 @@
-import { fromBinary, thin, toBinary } from '../../core/morphology';
-import type { MethodMeta, RunFn } from '../types';
+import { runSingleChannelOp } from '../../core/unit2/intensity.ts';
+import { binary01ToFloat255, morphologicalThinning } from '../../core/unit5/morphology.ts';
+import type { MethodDefinition } from '../types.ts';
+import { BINARY_THRESHOLD_PARAMS, resolveBinaryInput } from './helpers.ts';
 
-export const meta: MethodMeta = {
-  id: 'thinning',
+export const thinningMethod: MethodDefinition = {
+  id: 'morph-thinning',
   name: 'Thinning',
-  summary: 'Peels objects down to one-pixel-wide lines without breaking them.',
   unit: 5,
-  family: 'shape-operations',
-  input: 'binary',
-  params: [{ key: 'passes', label: 'Passes (at most)', explain: 'One pass applies all eight templates once. The process stops earlier if nothing changes.', kind: 'int', min: 1, max: 200, step: 1, default: 100 }],
-  formula: 'A \\otimes B = A - (A \\circledast B), \\qquad A \\otimes \\{B\\} = (\\dots((A \\otimes B^1) \\otimes B^2)\\dots) \\otimes B^8',
-  symbols: ['A: the object', 'B¹ … B⁸: eight templates that find removable edge pixels, each turned 45° from the last', '⊛: hit-or-miss transform', 'The eight templates are applied in turn, and the whole sequence is repeated until nothing changes'],
-  effects: {
-    noise: 'Small bumps on the outline turn into short spurs; pruning removes them.',
-    detail: 'Fine detail turns into branches.',
-    edges: 'Outlines are removed; only the centre lines are left.',
-  },
-  whenToUse: 'Use it to reduce objects such as strokes or roads to lines, for example before counting branches or recognising characters.',
-  sideEffects: 'Spurs appear where the outline is irregular. The result is thinner than the object but not always exactly the medial axis; compare with the skeleton.',
-  python: 'from skimage.morphology import thin\nout = thin(A)   # different template order, so results can differ slightly',
-  theoryId: 'unit5/thinning-thickening',
-};
+  family: 'morphology',
+  inputType: 'binary',
+  parameters: [
+    ...BINARY_THRESHOLD_PARAMS,
+    {
+      kind: 'number',
+      key: 'maxIterations',
+      label: 'Iterations',
+      default: 15,
+      min: 1,
+      max: 40,
+      step: 1,
+      description: 'Number of full 8-mask Golay L-structuring passes.',
+    },
+  ],
+  process: (input, width, height, channels, params, context) => {
+    const maxIt = Number(params.maxIterations ?? 15);
+    let iters = 0;
+    let binLabel = '';
 
-export const run: RunFn = (input, width, height, params) => {
-  const r = thin(toBinary(input), width, height, Number(params.passes));
-  return { image: fromBinary(r.image), width, height, display: 'clip', kind: 'binary', extras: { note: `${r.passes} pass${r.passes === 1 ? '' : 'es'} changed the image.` } };
+    const res = runSingleChannelOp(input, width, height, channels, context.colorMode, false, (plane) => {
+      const { binary, modeLabel } = resolveBinaryInput(plane, params);
+      binLabel = modeLabel;
+      const out = morphologicalThinning(binary, width, height, maxIt);
+      iters = out.iterations;
+      return binary01ToFloat255(out.output);
+    });
+
+    return {
+      output: res.output,
+      width,
+      height,
+      channels: 1,
+      raw: res.raw,
+      displayScaling: 'clip',
+      metadata: {
+        Binarization: binLabel,
+        'Iterations run': iters,
+      },
+    };
+  },
+  formula: {
+    latex: 'A \\otimes B = A - (A \\circledast B) = A \\cap (A \\circledast B)^c',
+    symbols: [
+      { symbol: 'B^1 \\dots B^8', meaning: 'Sequence of 8 rotated 3×3 Golay L-element masks' },
+    ],
+  },
+  effects: {
+    summary: 'Peels outer boundary layers while keeping connected binary strokes intact down to 1-pixel centerlines.',
+    noise: 'Tiny perimeter bumps can leave short side spurs (clean up with Pruning).',
+    detail: 'Preserves topology (loops and connectivity) while stripping stroke thickness.',
+    edges: 'Reduces thick regions to thin medial arcs.',
+  },
+  whenToUse: 'Preprocessing printed characters, fingerprints, or line drawings before vectorization.',
+  sideEffects: 'Boundary raggedness spawns parasitic endpoint hairs.',
+  pythonEquivalent: `# Sequential subtraction of 8 rotated hit-or-miss L-masks until convergence`,
+  theoryId: 'unit5-advanced-morphology',
 };

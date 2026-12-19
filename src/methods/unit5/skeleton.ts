@@ -1,46 +1,75 @@
-import { fromBinary, reconstructFromSkeleton, skeleton, toBinary, equal } from '../../core/morphology';
-import { seOf, seParams } from '../shared';
-import type { MethodMeta, RunFn } from '../types';
+import { runSingleChannelOp } from '../../core/unit2/intensity.ts';
+import {
+  binary01ToFloat255,
+  buildStructuringElement,
+  morphologicalSkeleton,
+} from '../../core/unit5/morphology.ts';
+import type { MethodDefinition } from '../types.ts';
+import { BINARY_THRESHOLD_PARAMS, resolveBinaryInput, resolveSeShape } from './helpers.ts';
 
-export const meta: MethodMeta = {
-  id: 'skeleton',
-  name: 'Skeleton',
-  summary: 'The thin “backbone” of an object by Lantuéjoul’s formula; the object can be rebuilt from it.',
+export const skeletonMethod: MethodDefinition = {
+  id: 'morph-skeleton',
+  name: 'Skeletonization',
   unit: 5,
-  family: 'shape-operations',
-  input: 'binary',
-  params: [
-    ...seParams('square', 3).filter((p) => p.key !== 'size'),
+  family: 'morphology',
+  inputType: 'binary',
+  parameters: [
+    ...BINARY_THRESHOLD_PARAMS,
     {
-      key: 'show', label: 'Show', kind: 'select', default: 'skeleton',
-      explain: 'The skeleton as black and white, the same skeleton with its pieces S₀, S₁, … in different gray levels, or the object rebuilt from the pieces.',
-      options: [{ value: 'skeleton', label: 'Skeleton' }, { value: 'pieces', label: 'Pieces S₀, S₁, … by gray level' }, { value: 'rebuilt', label: 'Object rebuilt from the skeleton' }],
+      kind: 'select',
+      key: 'seShape',
+      label: 'Structuring element (SE)',
+      default: 'cross',
+      options: [
+        { value: 'cross', label: 'Cross (4-connected)' },
+        { value: 'square', label: 'Square (8-connected)' },
+        { value: 'diamond', label: 'Diamond' },
+      ],
+      description: '3×3 probe used iteratively in Lantuéjoul’s morphological skeleton formula.',
     },
   ],
-  formula: 'S(A) = \\bigcup_{k=0}^{K} S_k(A), \\quad S_k(A) = (A \\ominus kB) - \\big[(A \\ominus kB) \\circ B\\big], \\qquad A = \\bigcup_{k=0}^{K} \\big(S_k(A) \\oplus kB\\big)',
-  symbols: ['A ⊖ kB: A eroded k times by B', 'S_k(A): the points that opening by B removes after k erosions', 'K: the last k before A ⊖ kB becomes empty', 'S_k ⊕ kB: S_k dilated k times by B (used to rebuild A)'],
-  effects: {
-    noise: 'Every irregularity of the outline grows a branch, so noisy outlines give a bushy skeleton.',
-    detail: 'Shape features show as branches and loops.',
-    edges: 'Outlines are removed; only the centre lines remain.',
-  },
-  whenToUse: 'Use it to represent a shape by its centre lines, or to compress a shape: the pieces S_k and K are enough to rebuild it.',
-  sideEffects: 'The skeleton from this formula may be disconnected. Clean up noisy outlines first. Pixels outside the image count as background.',
-  python: 'from skimage.morphology import skeletonize   # connected-skeleton algorithm, differs from Lantuéjoul\'s formula\nsk = skeletonize(A)',
-  theoryId: 'unit5/skeletons',
-};
+  process: (input, width, height, channels, params, context) => {
+    const shape = resolveSeShape(params.seShape);
+    const se = buildStructuringElement(shape, 3);
+    let maxK = 0;
+    let binLabel = '';
 
-export const run: RunFn = (input, width, height, params) => {
-  const A = toBinary(input);
-  const B = seOf({ ...params, size: 3 });
-  const { skeleton: sk, subsets, K } = skeleton(A, width, height, B);
-  const exact = equal(reconstructFromSkeleton(subsets, width, height, B), A);
-  const note = `K = ${K}: the object vanishes after ${K + 1} erosions. ${subsets.length} pieces, ${sk.reduce((a, v) => a + v, 0)} skeleton pixels. Rebuilding from the pieces ${exact ? 'gives the object exactly' : 'does not give the object exactly'}.`;
-  if (params.show === 'rebuilt') return { image: fromBinary(reconstructFromSkeleton(subsets, width, height, B)), width, height, display: 'clip', kind: 'binary', extras: { note } };
-  if (params.show === 'pieces') {
-    const out = new Float32Array(width * height);
-    subsets.forEach((s, k) => s.forEach((v, i) => { if (v) out[i] = Math.round(255 - (k * 175) / Math.max(1, K)); }));
-    return { image: out, width, height, display: 'clip', kind: 'gray', extras: { note: note + ' Brightest is S₀ (the outer parts); darker pieces come from deeper erosions.' } };
-  }
-  return { image: fromBinary(sk), width, height, display: 'clip', kind: 'binary', extras: { note } };
+    const res = runSingleChannelOp(input, width, height, channels, context.colorMode, false, (plane) => {
+      const { binary, modeLabel } = resolveBinaryInput(plane, params);
+      binLabel = modeLabel;
+      const out = morphologicalSkeleton(binary, width, height, se, 30);
+      maxK = out.maxK;
+      return binary01ToFloat255(out.output);
+    });
+
+    return {
+      output: res.output,
+      width,
+      height,
+      channels: 1,
+      raw: res.raw,
+      displayScaling: 'clip',
+      metadata: {
+        Binarization: binLabel,
+        'Max erosion order K': maxK,
+      },
+    };
+  },
+  formula: {
+    latex: 'S(A) = \\bigcup_{k=0}^{K} S_k(A), \\quad S_k(A) = (A \\ominus kB) - \\bigl[(A \\ominus kB) \\circ B\\bigr]',
+    symbols: [
+      { symbol: 'A \\ominus kB', meaning: 'k successive erosions of foreground set A by B' },
+      { symbol: 'S_k(A)', meaning: 'Skeleton subset at maximal inscribed radius k' },
+    ],
+  },
+  effects: {
+    summary: 'Extracts the medial axis representation of binary shapes via iterative erosion minus opening.',
+    noise: 'Sensitive to small boundary bumps; smooth binary masks with opening first.',
+    detail: 'Compacts thick silhouettes down to sparse medial points sufficient for reconstruction.',
+    edges: 'Produces thin skeletal ridge points equidistant from opposite edges.',
+  },
+  whenToUse: 'Representing thick shapes compactly by their medial axis subsets.',
+  sideEffects: 'Discrete morphological skeletons are not always 100% connected like Golay thinning.',
+  pythonEquivalent: `# Union of (eroded - open(eroded)) over k=0..K until eroded is empty`,
+  theoryId: 'unit5-advanced-morphology',
 };

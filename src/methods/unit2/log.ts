@@ -1,49 +1,57 @@
-import { fmt } from '../../core/trace';
-import { at, peakOf, pointTrace } from '../shared';
-import type { MethodMeta, RunFn, TraceFn } from '../types';
+import { logTransform, runSingleChannelOp } from '../../core/unit2/intensity.ts';
+import type { MethodDefinition } from '../types.ts';
 
-export const meta: MethodMeta = {
-  id: 'log',
-  name: 'Log transform',
-  summary: 'Expands dark values and compresses bright ones; good for wide-range data.',
+export const logMethod: MethodDefinition = {
+  id: 'log-transform',
+  name: 'Log transformation',
   unit: 2,
-  family: 'point-operations',
-  input: 'gray',
-  operation: 'point',
-  params: [
-    { key: 'auto', label: 'Choose c automatically', explain: 'Picks c so that white stays white: c = (L − 1) / ln L.', kind: 'bool', default: true },
-    { key: 'c', label: 'Scale (c)', explain: 'Multiplier in front of the logarithm. Only used when automatic scaling is off.', kind: 'number', min: 1, max: 100, step: 0.5, default: 40, enabledWhen: { key: 'auto', equals: false } },
+  family: 'intensity-transforms',
+  inputType: 'grayscale',
+  supportsColorLuminance: true,
+  parameters: [
+    {
+      kind: 'number',
+      key: 'gain',
+      label: 'Scaling multiplier',
+      min: 0.4,
+      max: 2.0,
+      step: 0.1,
+      default: 1.0,
+      description: 'Multiplies the normalized log constant c = 255 / log(1 + max(r)).',
+    },
   ],
-  formula: 's = c \\, \\ln(1 + r)',
-  symbols: ['r: input gray level (0 or more)', 's: output gray level', 'c: scale constant', 'ln: natural logarithm'],
-  effects: {
-    noise: 'Noise in dark areas is amplified; noise in bright areas is squeezed.',
-    detail: 'Dark detail becomes much easier to see; bright detail loses contrast.',
-    edges: 'Edges in dark regions gain contrast; edges in bright regions lose it.',
+  process: (input, width, height, channels, params, context) => {
+    const gain = Number(params.gain ?? 1.0);
+    const res = runSingleChannelOp(input, width, height, channels, context.colorMode, true, (plane) =>
+      logTransform(plane, gain),
+    );
+    return {
+      output: res.output,
+      width,
+      height,
+      channels: res.outChannels,
+      raw: res.raw,
+      displayScaling: 'clip',
+    };
   },
-  whenToUse: 'Use it on data with a huge range, such as a Fourier spectrum, or on an image with important detail hidden in the shadows.',
-  sideEffects: 'Bright areas wash out. The +1 inside the logarithm keeps black at zero.',
-  python: 'c = 255 / np.log(256)\ns = c * np.log1p(img.astype(np.float64))',
-  theoryId: 'unit2/log-transform',
-};
-
-const cValue = (params: Record<string, number | string | boolean>, peak: number) =>
-  params.auto ? peak / Math.log(peak + 1) : Number(params.c);
-
-export const run: RunFn = (input, width, height, params, ctx) => {
-  const c = cValue(params, peakOf(ctx));
-  const out = new Float32Array(input.length);
-  for (let i = 0; i < input.length; i++) out[i] = c * Math.log(1 + Math.max(0, input[i]));
-  return { image: out, width, height, display: 'clip', kind: 'gray' };
-};
-
-export const trace: TraceFn = (input, w, _h, x, y, params, ctx) => {
-  const peak = peakOf(ctx);
-  const r = at(input, w, x, y);
-  const c = cValue(params, peak);
-  const raw = c * Math.log(1 + r);
-  return pointTrace(x, y, r, [
-    params.auto ? `c = (L − 1) / ln L = ${peak} / ln ${peak + 1} = ${fmt(c)}` : `c = ${fmt(c)}`,
-    `s = c · ln(1 + r) = ${fmt(c)} × ln(${1 + r}) = ${fmt(c)} × ${fmt(Math.log(1 + r))} = ${fmt(raw)}`,
-  ], raw, peak);
+  formula: {
+    latex: 's = c \\cdot \\ln(1 + r), \\quad c = \\frac{L - 1}{\\ln(1 + r_{\\max})} \\cdot g',
+    symbols: [
+      { symbol: 'r', meaning: 'Input intensity (>= 0)' },
+      { symbol: 's', meaning: 'Output intensity' },
+      { symbol: 'c', meaning: 'Normalization constant' },
+      { symbol: 'g', meaning: 'User scaling multiplier' },
+    ],
+  },
+  effects: {
+    summary: 'Expands dark intensities, compresses bright values; boosts noise in dark areas.',
+    noise: 'Amplifies dark-region noise and quantization steps.',
+    detail: 'Reveals hidden detail in shadows; compresses subtle bright variations.',
+    edges: 'Strengthens shadow edges; softens highlight contrast.',
+  },
+  whenToUse: 'Dark images and visualizing high-dynamic-range signals such as 2-D Fourier magnitude spectra.',
+  sideEffects: 'Can make already bright images look flat and washed out.',
+  pythonEquivalent: `c = 255.0 / np.log(1.0 + np.max(img))
+out = np.clip(c * np.log(1.0 + img.astype(np.float64)), 0, 255).astype(np.uint8)`,
+  theoryId: 'unit2-point-transforms',
 };

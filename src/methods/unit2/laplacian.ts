@@ -1,64 +1,79 @@
-import { correlate } from '../../core/filter';
-import { correlationTrace, fmt, roundClipStep } from '../../core/trace';
-import { peakOf } from '../shared';
-import type { MethodMeta, Params, RunFn, TraceFn } from '../types';
+import { runSingleChannelOp } from '../../core/unit2/intensity.ts';
+import { applyLaplacian, getLaplacianKernel } from '../../core/unit2/spatial.ts';
+import type { MethodDefinition } from '../types.ts';
 
-export const meta: MethodMeta = {
+export const laplacianMethod: MethodDefinition = {
   id: 'laplacian',
-  name: 'Laplacian',
-  summary: 'Second-derivative filter; marks fast changes, and subtracting it sharpens.',
+  name: 'Laplacian filter',
   unit: 2,
-  family: 'sharpening',
-  input: 'gray',
-  operation: 'correlation',
-  params: [
+  family: 'spatial-sharpening',
+  inputType: 'grayscale',
+  supportsColorLuminance: true,
+  usesBorderHandling: true,
+  parameters: [
     {
-      key: 'neighbours', label: 'Kernel', kind: 'select', default: 'four',
-      explain: 'Four neighbours uses up, down, left and right. Eight neighbours adds the diagonals, which responds to diagonal edges too.',
-      options: [{ value: 'four', label: '4-neighbour (centre −4)' }, { value: 'eight', label: '8-neighbour (centre −8)' }],
+      kind: 'select',
+      key: 'variant',
+      label: 'Neighbourhood mask',
+      default: '4-neighbor',
+      options: [
+        { value: '4-neighbor', label: '4-neighbour ([0,1,0; 1,-4,1; 0,1,0])' },
+        { value: '8-neighbor', label: '8-neighbour ([1,1,1; 1,-8,1; 1,1,1])' },
+      ],
+      description: 'Isotropic 4-neighbour or diagonal-inclusive 8-neighbour discrete Laplacian.',
     },
     {
-      key: 'output', label: 'Show', kind: 'select', default: 'sharpened',
-      explain: 'Sharpened shows f − ∇²f. Laplacian shows the filter response itself, which has negative values (zero is mid gray).',
-      options: [{ value: 'sharpened', label: 'Sharpened image' }, { value: 'laplacian', label: 'Laplacian response' }],
+      kind: 'select',
+      key: 'mode',
+      label: 'Output mode',
+      default: 'sharpen',
+      options: [
+        { value: 'sharpen', label: 'Sharpened image (f - Laplacian)' },
+        { value: 'response-abs', label: 'Absolute Laplacian |L| scaled to 0–255' },
+        { value: 'response-shift', label: 'Signed Laplacian shifted to 128 + 0.5*L' },
+      ],
+      description: 'Display raw second-derivative response or subtract it from the original to sharpen.',
     },
   ],
-  formula: 'g(x, y) = f(x, y) + c\\, \\nabla^2 f(x, y), \\quad c = -1 \\text{ when the kernel centre is negative}',
-  symbols: ['∇²f: the Laplacian of f, from the kernel', 'c: −1 for a kernel with a negative centre, +1 for a positive centre', 'g: sharpened output'],
-  effects: {
-    noise: 'Strongly amplifies noise, because it responds to any rapid change.',
-    detail: 'Fine detail and texture are emphasised.',
-    edges: 'Responds with a positive and a negative band on each side of an edge; sharpening makes edges crisper.',
+  process: (input, width, height, channels, params, context) => {
+    const variant = params.variant === '8-neighbor' ? '8-neighbor' : '4-neighbor';
+    const mode =
+      params.mode === 'response-abs' || params.mode === 'response-shift' ? params.mode : 'sharpen';
+    const res = runSingleChannelOp(input, width, height, channels, context.colorMode, true, (plane) =>
+      applyLaplacian(plane, width, height, variant, mode, context.borderMode),
+    );
+    return {
+      output: res.output,
+      width,
+      height,
+      channels: res.outChannels,
+      raw: res.raw,
+      displayScaling:
+        mode === 'response-abs' ? 'abs-scale' : mode === 'response-shift' ? 'shift-scale' : 'clip',
+    };
   },
-  whenToUse: 'Use it to sharpen a soft image that has little noise, or to see where intensity changes quickly.',
-  sideEffects: 'Noise is amplified. The raw response is signed, so it is shown with zero at mid gray. Sharpening can create bright and dark halos along edges.',
-  python: 'k = np.array([[0, 1, 0], [1, -4, 1], [0, 1, 0]], dtype=np.float32)\nlap = cv2.filter2D(img.astype(np.float32), -1, k, borderType=cv2.BORDER_REFLECT_101)\nsharp = np.clip(img - lap, 0, 255)',
-  theoryId: 'unit2/laplacian',
-};
-
-const K4 = [[0, 1, 0], [1, -4, 1], [0, 1, 0]];
-const K8 = [[1, 1, 1], [1, -8, 1], [1, 1, 1]];
-const kernelOf = (p: Params) => (p.neighbours === 'eight' ? K8 : K4);
-
-export const run: RunFn = (input, width, height, params, ctx) => {
-  const lap = correlate(input, width, height, kernelOf(params), ctx.border);
-  if (params.output === 'laplacian') return { image: lap, width, height, display: 'signed-gray', kind: 'gray' };
-  const out = new Float32Array(input.length);
-  for (let i = 0; i < out.length; i++) out[i] = input[i] - lap[i];
-  return { image: out, width, height, display: 'clip', kind: 'gray' };
-};
-
-export const trace: TraceFn = (input, w, h, x, y, params, ctx) => {
-  const t = correlationTrace(input, w, h, x, y, kernelOf(params), 1, ctx.border, peakOf(ctx));
-  if (params.output === 'laplacian') {
-    t.steps.pop();
-    t.steps.push('This is the Laplacian response. It is signed, and is drawn with 0 at mid gray.');
-    return t;
-  }
-  const lap = t.raw;
-  t.steps.pop();
-  t.steps.push(`∇²f = ${fmt(lap)}`, `g = f − ∇²f = ${t.input} − (${fmt(lap)}) = ${fmt(t.input - lap)}`);
-  t.raw = t.input - lap;
-  t.steps.push(roundClipStep(t.raw, peakOf(ctx)));
-  return t;
+  kernel: {
+    label: 'Discrete Laplacian mask',
+    operation: 'correlation',
+    values: (params) =>
+      getLaplacianKernel(params.variant === '8-neighbor' ? '8-neighbor' : '4-neighbor'),
+  },
+  formula: {
+    latex: 'g(x, y) = f(x, y) - \\nabla^2 f(x, y), \\quad \\nabla^2 f = \\frac{\\partial^2 f}{\\partial x^2} + \\frac{\\partial^2 f}{\\partial y^2}',
+    symbols: [
+      { symbol: '\\nabla^2 f', meaning: 'Second-derivative sum (negative centre coefficient => subtract)' },
+      { symbol: 'g(x, y)', meaning: 'Sharpened output image' },
+    ],
+  },
+  effects: {
+    summary: 'Sharpens fine details and edges isotropically; strongly amplifies isolated noise.',
+    noise: 'Strongly amplifies high-frequency noise and single-pixel spikes.',
+    detail: 'Emphasizes fine textures and point discontinuities.',
+    edges: 'Produces double-edge zero crossings in response mode; crisper transitions in sharpen mode.',
+  },
+  whenToUse: 'Isotropic edge sharpening on clean images or highlighting rapid intensity changes.',
+  sideEffects: 'Very sensitive to noise; raw response contains negative values that require scaling or shifting for display.',
+  pythonEquivalent: `lap = cv2.filter2D(img.astype(np.float64), -1, kernel, borderType=cv2.BORDER_REFLECT_101)
+sharpened = np.clip(img - lap, 0, 255).astype(np.uint8)`,
+  theoryId: 'unit2-spatial-sharpening',
 };

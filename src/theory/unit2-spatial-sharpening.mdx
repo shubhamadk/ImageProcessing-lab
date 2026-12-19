@@ -1,0 +1,68 @@
+# Spatial sharpening (Laplacian, gradients, high-pass, unsharp mask)
+
+## The idea in plain words
+
+Whereas smoothing suppresses rapid pixel changes, sharpening emphasizes them. First-derivative **gradient** masks (Roberts, Prewitt, Sobel) measure the slope of intensity ramps to locate edges. Second-derivative **Laplacian** masks measure curvature, responding at step onsets and fine points. **Unsharp masking** and **high-boost** filters sharpen naturally by subtracting a blurred copy of the image to isolate detail, then adding that detail back.
+
+## Intuitive picture
+
+<KernelSlideFigure />
+
+A sharp step edge has a non-zero first derivative across the transition and a positive/negative peak pair in the second derivative, while flat regions give zero for both.
+
+## Definition and formulas
+
+- **Discrete Laplacian** (4-neighbour and 8-neighbour masks, sum $= 0$):
+
+$$L_4 = \begin{bmatrix} 0 & 1 & 0 \\ 1 & -4 & 1 \\ 0 & 1 & 0 \end{bmatrix}, \qquad L_8 = \begin{bmatrix} 1 & 1 & 1 \\ 1 & -8 & 1 \\ 1 & 1 & 1 \end{bmatrix}$$
+
+Because the centre coefficient is negative, sharpening subtracts the Laplacian: $g = f - \nabla^2 f$.
+
+- **Sobel gradient magnitude:**
+
+$$G_x = \begin{bmatrix} -1 & 0 & 1 \\ -2 & 0 & 2 \\ -1 & 0 & 1 \end{bmatrix}, \quad G_y = \begin{bmatrix} -1 & -2 & -1 \\ 0 & 0 & 0 \\ 1 & 2 & 1 \end{bmatrix}, \quad |\nabla f| = \sqrt{G_x^2 + G_y^2} \approx |G_x| + |G_y|$$
+
+- **Symmetric spatial high-pass mask** (unit sum preserves average brightness):
+
+$$w_{\text{HP}} = \begin{bmatrix} 1 & -2 & 1 \\ -2 & 5 & -2 \\ 1 & -2 & 1 \end{bmatrix}$$
+
+- **Unsharp masking and high-boost:**
+
+$$g_{\text{mask}} = f - \bar{f}, \qquad g_{\text{unsharp}} = f + k \cdot g_{\text{mask}}, \qquad g_{\text{boost}} = A \cdot f - \bar{f} = (A - 1)f + g_{\text{mask}}$$
+
+Symbol meanings: $\bar{f}$ is a Gaussian-blurred copy of $f$, $k \ge 0$ is the unsharp weight, and $A \ge 1$ is the high-boost amplification factor ($A = 1$ gives pure high-pass).
+
+## Worked example by hand
+
+Evaluate the 4-neighbour Laplacian $L_4$ and sharpening at the centre $(1, 1)$ of:
+
+$$P = \begin{bmatrix} 50 & 50 & 50 \\ 50 & 70 & 50 \\ 50 & 50 & 50 \end{bmatrix}$$
+
+1. Laplacian response: $\nabla^2 f(1,1) = 50 + 50 + 50 + 50 - 4(70) = 200 - 280 = \mathbf{-80}$.
+2. Sharpened output: $g(1,1) = f(1,1) - \nabla^2 f(1,1) = 70 - (-80) = \mathbf{150}$.
+
+The bright centre pixel stands out more sharply against its surround. Notice also that raw $\nabla^2 f$ can be negative ($-80$), so displaying the raw Laplacian requires taking $|\nabla^2 f|$ or shifting by $+128$.
+
+## Effect on noise, detail, and edges
+
+- **Noise:** All derivative and high-pass filters amplify high-frequency noise strongly. Sobel tolerates noise slightly better than Prewitt and Roberts due to its `[1, 2, 1]` smoothing weights.
+- **Detail:** Strongly boosts fine texture and single-pixel variations.
+- **Edges:** Gradients produce bright edge maps; Laplacian sharpening and unsharp masking increase edge contrast with mild overshoot halos.
+
+## When to use it, and common mistakes
+
+- Use **unsharp masking** or **high-boost** for photographic sharpening; use **Sobel** for edge strength maps.
+- **Common mistake:** Adding a negative-centre Laplacian instead of subtracting it—that blurs the image instead of sharpening it! Always match the sign of $c$ in $g = f + c \nabla^2 f$ to the centre weight.
+- **Common mistake:** Sharpening a noisy image without smoothing first.
+
+## Python code
+
+```python
+import cv2, numpy as np
+
+lap_kernel = np.array([[0, 1, 0], [1, -4, 1], [0, 1, 0]], dtype=np.float64)
+lap = cv2.filter2D(img.astype(np.float64), -1, lap_kernel, borderType=cv2.BORDER_REFLECT_101)
+sharpened = np.clip(np.round(img - lap), 0, 255).astype(np.uint8)
+```
+
+<TryInLab unit={2} methodId="laplacian" label="Try Laplacian sharpening in the lab" params={{ variant: '4-neighbor', mode: 'sharpen' }} />

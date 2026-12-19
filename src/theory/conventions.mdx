@@ -1,0 +1,23 @@
+# Technical conventions
+
+Every experiment in Image Processing Lab follows explicit mathematical conventions so you can reproduce each result by hand on paper or in Python.
+
+## Grayscale conversion
+
+When a colour image is converted to grayscale, we compute the ITU-R BT.601 luma weighting:
+
+$$Y = \text{round}(0.299\,R + 0.587\,G + 0.114\,B)$$
+
+For enhancement methods that preserve hue, you can switch to **luminance-only** processing, which applies the transform to $Y$ in $YC_bC_r$ space and keeps $C_b$ and $C_r$ intact.
+
+## Floating-point arithmetic and clipping
+
+Intermediate sums, logarithms, and kernel products are evaluated in double-precision floating point (`Float64Array`) and clipped to $[0, 255]$ only at the final step:
+
+$$g_{\text{display}}(x, y) = \operatorname{clip}\!\big(\operatorname{round}(g(x, y)),\, 0,\, 255\big)$$
+
+Signed responses (such as the Laplacian or gradient components) explicitly state whether display scaling uses clipping, absolute scaling, or shift-and-scale.
+
+## Border handling
+
+Spatial neighbourhoods near an image boundary default to **reflect without repeating the edge pixel** (`reflect101`, matching OpenCV's `BORDER_REFLECT_101`). For a row $[a, b, c, d]$, index $-1$ maps to $b$ and index $4$ maps to $c$. Zero-padding and edge-pixel replication are also selectable in the lab.

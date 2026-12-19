@@ -1,0 +1,76 @@
+# Histogram equalization and specification
+
+## The idea in plain words
+
+A histogram counts how many pixels sit at each gray level. When an image has low contrast, its pixels cluster inside a narrow band of intensities. Histogram equalization spreads those crowded levels across the full $[0, 255]$ range using the cumulative distribution function (CDF). Histogram specification goes a step further by shaping the output histogram to match a chosen target distribution instead of forcing a flat one.
+
+## Intuitive picture
+
+<PointCurvesFigure />
+
+In histogram equalization, the mapping curve $s = T(r)$ is simply $(L - 1)$ times the image's own CDF: steep where many pixels crowd together (stretching them apart) and flat where few pixels exist.
+
+## Definition and formulas
+
+Let $n_k$ be the count of pixels at gray level $k \in \{0, \dots, L-1\}$ in an $M \times N$ image.
+
+- **Normalized histogram (PMF):**
+
+$$p_r(r_k) = \frac{n_k}{MN}$$
+
+- **Discrete histogram equalization:**
+
+$$s_k = T(r_k) = \operatorname{round}\!\left((L - 1) \sum_{j=0}^{k} p_r(r_j)\right)$$
+
+- **Discrete histogram specification (matching)** toward a target probability distribution $p_z(z_i)$ with cumulative sum $G(z_i) = \sum_{m=0}^{i} p_z(z_m)$:
+
+$$z_k = \arg\min_{z \in \{0, \dots, L-1\}} \left| G(z) - \sum_{j=0}^{k} p_r(r_j) \right|$$
+
+Symbol meanings: $MN$ is total pixel count, $p_r(r_k)$ is input probability of level $k$, $s_k$ is equalized level, and $z_k$ is the matched level whose target CDF is closest to the input CDF at $r_k$.
+
+## Worked example by hand
+
+Consider a $4 \times 4$ image ($MN = 16$) with 8 gray levels ($L = 8$, range $0\dots 7$) and pixel counts:
+- Level $1$: $3$ pixels
+- Level $2$: $7$ pixels
+- Level $3$: $4$ pixels
+- Level $4$: $2$ pixels
+- Levels $0, 5, 6, 7$: $0$ pixels
+
+Compute cumulative counts and $s_k = \operatorname{round}(7 \times \text{CDF}(k))$:
+
+| $k$ | $n_k$ | Cumulative $c_k$ | $\text{CDF}(k) = c_k / 16$ | $7 \times \text{CDF}(k)$ | Output $s_k$ |
+| --- | --- | --- | --- | --- | --- |
+| 0 | 0 | 0 | 0.0000 | 0.00 | **0** |
+| 1 | 3 | 3 | 0.1875 | 1.31 | **1** |
+| 2 | 7 | 10 | 0.6250 | 4.38 | **4** |
+| 3 | 4 | 14 | 0.8750 | 6.13 | **6** |
+| 4 | 2 | 16 | 1.0000 | 7.00 | **7** |
+
+Notice how crowded levels $1, 2, 3, 4$ expand to $1, 4, 6, 7$, utilizing the full $0\dots 7$ range, though the discrete output histogram still has gaps because pixels with the same input value always map together.
+
+## Effect on noise, detail, and edges
+
+- **Noise:** Large uniform areas create steep CDF jumps, which amplify background sensor noise and expose quantization banding.
+- **Detail:** Separates subtle variations in densely populated midtone bands.
+- **Edges:** Boosts contrast across boundaries between crowded regions without moving edge positions.
+
+## When to use it, and common mistakes
+
+- Use **equalization** for quick automatic enhancement of narrow-histogram images.
+- Use **specification** when an image has a huge dark background (like night skies or astronomy) where equalization would wash out the background toward grey.
+- **Common mistake:** Expecting a discrete equalized histogram to look perfectly flat—because integer pixels cannot be split, spikes stay as spikes separated by wider gaps.
+
+## Python code
+
+```python
+import numpy as np
+
+def equalize_histogram(img: np.ndarray) -> np.ndarray:
+    hist, _ = np.histogram(img.flatten(), 256, [0, 256])
+    cdf = np.cumsum(hist) / img.size
+    lut = np.round(255.0 * cdf).astype(np.uint8)
+    return lut[img]
+```
+
+<TryInLab unit={2} methodId="histogram-equalization" label="Try histogram equalization in the lab" />
