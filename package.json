@@ -17,7 +17,7 @@
     "@fontsource/ibm-plex-sans": "^5.2.5",
     "@fontsource/source-serif-4": "^5.2.5",
     "@mdx-js/react": "^3.1.0",
-    "katex": "^0.16.21",
+    "katex": "0.18.2",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
     "react-router-dom": "^7.5.0"
@@ -32,6 +32,9 @@
     "rehype-katex": "^7.0.1",
     "remark-math": "^6.0.0",
     "typescript": "^5.8.2",
-    "vitest": "^3.1.1"
+    "vitest": "4.1.12"
+  },
+  "overrides": {
+    "katex": "$katex"
   }
 }
