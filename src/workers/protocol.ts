@@ -1,48 +1,52 @@
-import type { BorderMode } from '../core/image';
-import type { PixelTrace } from '../core/trace';
-import type { MethodResult, Params } from '../methods/types';
+import type { BorderMode, ColorMode } from '../core/types.ts';
+import type { DisplayScaling, ParamValue, UnitId } from '../methods/types.ts';
 
-export interface ProcessRequest {
-  kind?: 'process';
-  methodId: string;
-  width: number;
-  height: number;
-  data: Float32Array;
-  params: Params;
-  border: BorderMode;
-  levels: number;
+export interface WorkerProcessRequest {
+  readonly type: 'process';
+  readonly jobId: number;
+  readonly methodId: string;
+  readonly unit: UnitId;
+  readonly input: Uint8ClampedArray;
+  readonly width: number;
+  readonly height: number;
+  readonly channels: 1 | 4;
+  readonly params: Record<string, ParamValue>;
+  readonly borderMode: BorderMode;
+  readonly colorMode: ColorMode;
+  readonly binaryThreshold?: number;
 }
 
-export type ProcessResponse = MethodResult;
-
-/** Error measures of a result against a clean reference. */
-export interface MetricsRequest {
-  kind: 'metrics';
-  width: number;
-  height: number;
-  reference: Float32Array;
-  test: Float32Array;
+export interface WorkerCancelRequest {
+  readonly type: 'cancel';
+  readonly jobId: number;
 }
 
-export interface MetricsResponse {
-  mse: number;
-  psnr: number;
-  ssim: number;
+export type WorkerRequest = WorkerProcessRequest | WorkerCancelRequest;
+
+export interface WorkerSuccessResponse {
+  readonly type: 'result';
+  readonly jobId: number;
+  readonly output: Uint8ClampedArray;
+  readonly width: number;
+  readonly height: number;
+  readonly channels: 1 | 4;
+  readonly displayScaling: DisplayScaling;
+  readonly durationMs: number;
+  readonly metadata?: Record<string, string | number>;
 }
 
-/** Step-by-step arithmetic for one output pixel. */
-export interface TraceRequest {
-  kind: 'trace';
-  methodId: string;
-  width: number;
-  height: number;
-  data: Float32Array;
-  x: number;
-  y: number;
-  params: Params;
-  border: BorderMode;
-  levels: number;
+export interface WorkerCancelledResponse {
+  readonly type: 'cancelled';
+  readonly jobId: number;
 }
 
-/** null when the method has no step-by-step trace. */
-export type TraceResponse = PixelTrace | null;
+export interface WorkerErrorResponse {
+  readonly type: 'error';
+  readonly jobId: number;
+  readonly message: string;
+}
+
+export type WorkerResponse =
+  | WorkerSuccessResponse
+  | WorkerCancelledResponse
+  | WorkerErrorResponse;

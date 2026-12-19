@@ -1,24 +1,39 @@
 # Image Processing Lab
 
-A browser-only learning tool for an image processing course. Algorithms are written by hand in TypeScript; nothing is uploaded anywhere.
+A browser-only interactive learning tool covering CSC321 Units 1–7. Image processing algorithms are written in TypeScript and execute locally in the browser—nothing is uploaded anywhere.
 
-```
+## Commands
+
+```bash
 npm install
-npm run dev        # development server
-npm test           # unit tests (Vitest)
-npm run build      # type check + production build into dist/
-npm run e2e        # Playwright (run `npx playwright install chromium` once)
-npm run samples    # regenerate the sample images
+npm run dev         # Start Vite dev server
+npm run typecheck   # Type-check with tsc --noEmit
+npm test            # Run unit tests (Vitest)
+npm run test:watch  # Run Vitest in watch mode
+npm run test:e2e    # Run Playwright smoke test (run `npx playwright install chromium` once)
+npm run build       # Type-check (tsc -b) and build production bundle into dist/
+npm run preview     # Preview dist/ locally
 ```
 
-## Adding a method
+## Project Layout
 
-Add one file to `src/methods/unitN/` that exports `meta` (see `src/methods/types.ts`) and `run`, plus a test file beside it. The lab,
-the method list and the registry test pick it up automatically. If its family is new, add a label in `src/methods/families.ts`.
+- `src/core/` — Pure image processing algorithms organized by unit (`unit1/`–`unit7/`), border handling (`border.ts`), pixel inspection (`inspector.ts`), image metrics (`metrics.ts`), noise generation (`noise.ts`), image/upload helpers (`image.ts`, `upload.ts`), sample metadata (`samples.ts`), and shared types (`types.ts`).
+- `src/methods/` — `MethodDefinition` registry with lazy unit loading (`registry.ts`, `units.ts`, `types.ts`, and `unit1/`–`unit7/`).
+- `src/workers/` — Web Worker execution (`processor.worker.ts`, `client.ts`, `protocol.ts`).
+- `src/state/` — Application state.
+- `src/ui/` — Interactive UI components (`BeforeAfterViewer`, `PipelineBuilder`, `PixelInspectorPanel`, `MatrixMode`, `HistogramChart`, `ImageCanvas`, `NoisePlayground`, `SampleUploadBar`, `KatexBlock`, `Layout`, `ThemeToggle`).
+- `src/pages/` — App pages (`HomePage`, `LabPage`, `TheoryPage`, `PracticePage`, `AboutPage`).
+- `src/theory/` — MDX theory and comparison pages rendered with `remark-math` and `rehype-katex`.
+- `public/samples/` — Bundled sample images (`scripts/make-samples.mjs` is preserved from the earlier repo).
+- `tests/` — Vitest unit tests (`*.test.ts`), plus preserved `tests/fixtures/` reference data from the earlier implementation.
+- `e2e/` — Playwright end-to-end smoke test (`smoke.spec.ts`).
 
-## Layout
+## Adding a Method
 
-`core/` pure algorithms (filters, histograms, noise, SSIM, …) · `methods/` registry · `workers/` pool and worker · `ui/` components · `pages/` routes · `theory/` MDX pages (`npm run theory` is not needed; the pages in `src/theory/` are plain MDX files) and `tests/fixtures/` reference outputs from NumPy, OpenCV and SciPy (`python3 tests/fixtures/make_fixtures.py`)
+1. Add a method module under `src/methods/unitN/` exporting its `MethodDefinition` (using `Uint8ClampedArray`-backed core helpers in `src/core/unitN/`).
+2. Export it from that unit's `index.ts` so `src/methods/registry.ts` picks it up.
+3. Add Vitest coverage under `tests/` and update `src/core/inspector.ts` if the method uses a custom neighbourhood or multi-kernel trace.
 
-Deployment: pushes to `main` run the tests, build, and publish `dist/` to GitHub Pages. The build uses relative paths and hash routing,
-so it works under any repository name. In the repository settings, set Pages → Source to "GitHub Actions".
+## Deployment
+
+Pushes to `main` (or manual `workflow_dispatch`) run `.github/workflows/deploy.yml`, which executes `npm ci`, `npm run typecheck`, `npm test`, and `npm run build`, then uploads and deploys `dist/` to GitHub Pages. Vite builds with relative asset paths (`base: './'`). In GitHub repository settings, set **Pages → Source** to **GitHub Actions**.

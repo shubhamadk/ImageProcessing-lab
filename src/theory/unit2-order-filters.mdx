@@ -1,0 +1,60 @@
+# Order-statistic filters (median, minimum, maximum)
+
+## The idea in plain words
+
+Instead of multiplying pixels by fixed weights and averaging them, order-statistic filters collect all intensities inside an $m \times m$ window, sort them from smallest to largest, and pick one value by rank: the middle value (**median**), the smallest (**minimum**), or the largest (**maximum**). Because extreme outliers sit at the very ends of the sorted list, the median ignores them completely.
+
+## Intuitive picture
+
+<KernelSlideFigure />
+
+Sort the 9 values inside a $3 \times 3$ window:
+
+`[14, 15, 16, 17, 18, 19, 20, 22, 255]` → pick index 4 (**18**). The impulse spike `255` never contaminates the output!
+
+## Definition and formulas
+
+Let $S_{xy}$ be the $m \times m$ neighbourhood centred at $(x, y)$:
+
+- **Median filter:** $g(x, y) = \operatorname{median}_{(s, t) \in S_{xy}}\{f(s, t)\}$ (index $\lfloor m^2 / 2 \rfloor$ of the zero-indexed sorted window).
+- **Minimum filter (0th percentile):** $g(x, y) = \min_{(s, t) \in S_{xy}}\{f(s, t)\}$.
+- **Maximum filter (100th percentile):** $g(x, y) = \max_{(s, t) \in S_{xy}}\{f(s, t)\}$.
+
+Symbol meanings: $S_{xy}$ is the local spatial window, $m$ is the odd window width, and $f(s, t)$ is the intensity at each position in $S_{xy}$ (using border handling outside image edges).
+
+## Worked example by hand
+
+Given a $3 \times 3$ window corrupted by a bright salt pixel (`255`) near an edge:
+
+$$\begin{bmatrix} 30 & 32 & 90 \\ 28 & 255 & 92 \\ 31 & 34 & 88 \end{bmatrix}$$
+
+Sorted list of 9 values:
+
+$$[28, 30, 31, 32, \mathbf{34}, 88, 90, 92, 255]$$
+
+- **Median** (5th value, index 4): **34** — the `255` spike disappears and the `30` vs `90` edge stays sharp!
+- **Min** (index 0): **28** — erases `255`, shrinks the bright `90` side by 1 pixel.
+- **Max** (index 8): **255** — spreads the bright spike to the centre.
+
+(By contrast, a $3 \times 3$ mean filter would output $682 / 9 \approx \mathbf{76}$, smearing the spike.)
+
+## Effect on noise, detail, and edges
+
+- **Noise:** Median eliminates isolated salt-and-pepper impulses while leaving clean neighbours untouched; min removes only salt (bright) dots; max removes only pepper (dark) dots.
+- **Detail:** Erases isolated 1-pixel features and thin lines narrower than half the window.
+- **Edges:** Median preserves crisp step edges without blurring; min erodes bright edges and max dilates them.
+
+## When to use it, and common mistakes
+
+- Use **median** whenever noise consists of isolated black/white impulse dots.
+- **Common mistake:** Using a $7 \times 7$ median when $3 \times 3$ suffices—oversized windows wipe out thin text strokes and round off sharp corners.
+
+## Python code
+
+```python
+from scipy.ndimage import median_filter
+
+out = median_filter(img, size=3, mode='reflect')
+```
+
+<TryInLab unit={2} methodId="median-filter" label="Try median filter in the lab" params={{ size: '3' }} />

@@ -1,0 +1,60 @@
+# Basic Binary Morphology: Erosion, Dilation, Opening, Closing & Hit-or-Miss
+
+## 1. The idea in plain words
+
+Mathematical morphology treats a binary image as a set of foreground pixels ($1$ / white) and probes it with a small binary shape called a **structuring element (SE)**. Erosion shrinks shapes by keeping only where the SE fits completely inside; dilation grows shapes wherever the SE touches foreground. Combining them yields **opening** (removes white specks) and **closing** (fills black pinholes).
+
+## 2. An intuitive picture
+
+<MorphologyFigure />
+
+## 3. Definition and formula
+
+- **Erosion:** $A \ominus B = \{ z \mid (B)_z \subseteq A \}$
+- **Dilation:** $A \oplus B = \{ z \mid (\hat{B})_z \cap A \neq \emptyset \}$
+- **Opening:** $A \circ B = (A \ominus B) \oplus B$
+- **Closing:** $A \bullet B = (A \oplus B) \ominus B$
+- **Hit-or-miss:** $A \circledast B = (A \ominus B_1) \cap (A^c \ominus B_2)$
+
+## 4. A small worked example
+
+Consider a $3 \times 3$ binary block of all $1$s surrounded by $0$s, probed by a $3 \times 3$ **square** SE:
+
+- **Erosion:** Only the single center pixel has all $9$ neighbours equal to $1$, so the $3 \times 3$ block shrinks to a single center pixel.
+- **Dilation:** Every pixel within $1$ step of the block overlaps it, expanding the $3 \times 3$ block into a $5 \times 5$ block.
+
+## 5. Effect on noise, detail and edges
+
+- **Noise:** Opening erases isolated white foreground specks smaller than the SE; closing plugs isolated dark pinholes inside objects.
+- **Detail and edges:** Larger SEs round corners and strip thin lines matching their orientation.
+
+## 6. When to use it, and common mistakes
+
+- **Common mistakes:** Applying morphology directly to grayscale images without remembering the explicit thresholding step first—every Unit 5 method in this lab shows the manual or Otsu threshold explicitly.
+
+## 7. Morphological gradient and top-hat transformations
+
+These operations use the difference between an image and the result of a morphological operation.
+
+- **Morphological gradient:** $G(A) = (A \oplus B) - (A \ominus B)$. It produces a band around foreground objects by subtracting erosion from dilation.
+- **White top-hat:** $T_w(A) = A - (A \circ B)$. It extracts small bright foreground details that opening removes.
+- **Black top-hat:** $T_b(A) = (A \bullet B) - A$. It extracts small dark gaps and holes that closing fills.
+
+The structuring element controls which details are extracted. A larger element generally detects larger features, while its shape determines the neighbourhood being examined.
+
+<TryInLab unit={5} methodId="morph-gradient" label="Try morphological gradient in the lab" />
+<TryInLab unit={5} methodId="morph-white-tophat" label="Try white top-hat in the lab" />
+<TryInLab unit={5} methodId="morph-black-tophat" label="Try black top-hat in the lab" />
+
+## 8. Python code
+
+```python
+import cv2
+
+se = cv2.getStructuringElement(cv2.MORPH_RECT, (3, 3))
+eroded = cv2.erode(binary, se)
+opened = cv2.morphologyEx(binary, cv2.MORPH_OPEN, se)
+closed = cv2.morphologyEx(binary, cv2.MORPH_CLOSE, se)
+```
+
+<TryInLab unit={5} methodId="morph-opening" label="Try morphological opening in the lab" />

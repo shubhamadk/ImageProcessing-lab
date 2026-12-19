@@ -1,78 +1,86 @@
 import { expect, test } from '@playwright/test';
 
-test('sample → gallery → method detail with before/after, histograms and inspector', async ({ page }) => {
+test('navigates across pages, explores Unit 2 gallery/detail/inspector/noise, and links to Theory', async ({
+  page,
+}) => {
   await page.goto('/#/');
-  await page.getByRole('button', { name: /Low contrast scene/ }).click();
-  await expect(page).toHaveURL(/#\/lab/);
-  await expect(page.getByText('Working resolution:')).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Image Processing Lab' })).toBeVisible();
 
-  // the gallery is the default view and every method of the first family is present
-  await expect(page.getByRole('button', { name: 'Open Negative' })).toBeVisible();
-  await page.getByRole('button', { name: 'Open Negative' }).click();
-  await expect(page.getByRole('heading', { name: 'Negative', level: 2 })).toBeVisible();
-  await expect(page.getByRole('img', { name: 'Result image, right of the divider' })).toBeVisible();
-  await expect(page.getByText('Input histogram')).toBeVisible();
-
-  // the inspector can be driven from the keyboard-accessible x and y fields
-  await page.getByLabel('x', { exact: true }).fill('3');
-  await page.getByLabel('y', { exact: true }).fill('2');
-  await expect(page.getByText(/s = \(L − 1\) − r/)).toBeVisible();
-});
-
-test('a slider changes the gamma result, and a bad file shows a clear message', async ({ page }) => {
-  await page.goto('/#/lab?method=gamma&sample=dark');
-  await expect(page.getByRole('heading', { name: 'Gamma (power law)', level: 2 })).toBeVisible();
-  await page.getByLabel('Gamma (γ)', { exact: true }).fill('0.4');
-  await page.getByRole('button', { name: 'After' }).click();
-  await expect(page.getByRole('img', { name: 'Result image' })).toBeVisible();
-
-  await page.getByText('Choose another image').click();
-  await page.locator('input[type=file]').first().setInputFiles({ name: 'notes.png', mimeType: 'image/png', buffer: Buffer.from('not an image') });
-  await expect(page.getByRole('status').filter({ hasText: 'could not be read' })).toBeVisible();
-});
-
-test('noise playground shows error measures', async ({ page }) => {
-  await page.goto('/#/lab?view=noise&sample=strong-edges');
-  await expect(page.getByText('Original (reference)')).toBeVisible();
-  await expect(page.getByText('PSNR').first()).toBeVisible({ timeout: 15000 });
-});
-
-test('theory search and a theory page with a lab link', async ({ page }) => {
-  await page.goto('/#/theory');
-  await page.getByLabel('Search topics').fill('median');
-  await expect(page.getByRole('link', { name: 'Median filter' })).toBeVisible();
-  await page.getByRole('link', { name: 'Median filter' }).click();
-  await expect(page.getByRole('heading', { name: 'A worked example' })).toBeVisible();
-  await page.getByRole('link', { name: /Open the median filter/ }).click();
-  await expect(page).toHaveURL(/method=median-filter/);
-});
-
-test('theme toggle persists the choice', async ({ page }) => {
-  await page.goto('/#/');
-  await page.getByRole('button', { name: /Use (dark|light) theme/ }).click();
-  const chosen = await page.evaluate(() => document.documentElement.dataset.theme);
+  // Theme toggle persists across reload
+  const themeBtn = page.getByRole('button', { name: /Switch to (dark|light) mode/i });
+  await themeBtn.click();
+  expect(await page.evaluate(() => document.documentElement.dataset.theme)).toBe('dark');
   await page.reload();
-  expect(await page.evaluate(() => document.documentElement.dataset.theme)).toBe(chosen);
-});
+  expect(await page.evaluate(() => document.documentElement.dataset.theme)).toBe('dark');
 
-test('binary methods show the thresholding step, and the grid editor reruns the method', async ({ page }) => {
-  await page.goto('/#/lab?method=erosion&sample=low-contrast');
-await expect( page.getByRole('heading', { name: 'Erosion', exact: true, level: 2 })).toBeVisible();
-  await expect(page.getByText(/Step 1\./)).toBeVisible();
-  await page.getByLabel('Structuring element').selectOption('custom');
-  await page.getByRole('button', { name: 'Row 1, column 1: background' }).click();
-  await expect(page.getByRole('img', { name: 'Result image, right of the divider' })).toBeVisible();
-});
+  // Select a sample image -> opens Lab gallery for Unit 2
+  await page.getByRole('button', { name: /Low contrast landscape/i }).click();
+  await expect(page).toHaveURL(/#\/lab/);
+  await expect(page.getByTestId('working-resolution')).toContainText('256 × 256 px');
+  await expect(page.getByRole('tab', { name: /Gallery/i })).toHaveAttribute('aria-selected', 'true');
 
-test('spectrum and Hough show their extra information', async ({ page }) => {
-  await page.goto('/#/lab?method=spectrum-magnitude&sample=periodic-noise');
-  await expect(page.getByText(/Zero-padded to 512 × 512/)).toBeVisible({ timeout: 15000 });
-  await page.goto('/#/lab?method=hough-lines&sample=strong-edges');
-  await expect(page.getByRole('img', { name: /Hough accumulator/ })).toBeVisible({ timeout: 20000 });
-});
+  // Open a method in Detail view and verify histograms + pixel inspector
+  await page.getByRole('button', { name: /Median filter/i }).first().click();
+  await expect(page.getByRole('tab', { name: /Detail view/i })).toHaveAttribute('aria-selected', 'true');
+  await expect(page.getByText('Input histogram')).toBeVisible();
+  await expect(page.getByText('Output histogram')).toBeVisible();
 
-test('coding lab computes Huffman codes for a typed table', async ({ page }) => {
-  await page.goto('/#/lab?view=coding&sample=binary-shapes');
-  await expect(page.getByText('Pixels (M × N)')).toBeVisible();
-  await expect(page.getByText('2.200 bits per symbol').first()).toBeVisible();
+  // Click on the before/after canvas to activate Pixel Inspector
+  const overlayCanvas = page.getByLabel('Median filter output image');
+  await overlayCanvas.click({ position: { x: 40, y: 40 }, force: true });
+  await expect(page.getByLabel('Pixel inspector')).toContainText('Sorted values:');
+
+  // Switch to Noise playground and verify MSE/PSNR/SSIM table including Unit 4 filters
+  await page.getByRole('tab', { name: /Noise playground/i }).click();
+  await expect(page.getByRole('heading', { name: /Restoration comparison/i })).toBeVisible();
+  await expect(page.getByRole('cell', { name: 'Median 3×3' })).toBeVisible();
+  await expect(page.getByRole('cell', { name: 'Alpha-trimmed 3×3 (d=2)' })).toBeVisible();
+
+  // Switch to Unit 3 Frequency domain and inspect 2-D DCT metrics
+  await page.getByRole('button', { name: /^Unit 3:/i }).click();
+  await page.getByRole('button', { name: /2-D DCT & coefficient compression/i }).first().click();
+  await expect(page.getByLabel('Quantitative metrics')).toContainText('Retained energy');
+
+  // Switch to Unit 4 Restoration & compression and inspect Huffman metrics
+  await page.getByRole('button', { name: /^Unit 4:/i }).click();
+  await page.getByRole('button', { name: /Huffman coding/i }).first().click();
+  await expect(page.getByLabel('Quantitative metrics')).toContainText('Compression ratio CR');
+
+  // Switch to Unit 5 Morphology and verify explicit binarization metadata
+  await page.getByRole('button', { name: /^Unit 5:/i }).click();
+  await page.getByRole('button', { name: /Connected components/i }).first().click();
+  await expect(page.getByLabel('Quantitative metrics')).toContainText('Components found');
+
+  // Switch to Unit 6 Segmentation and verify Otsu threshold metadata
+  await page.getByRole('button', { name: /^Unit 6:/i }).click();
+  await page.getByRole('button', { name: /Otsu thresholding/i }).first().click();
+  await expect(page.getByLabel('Quantitative metrics')).toContainText('Optimal T*');
+
+  // Verify Pipeline builder and Matrix mode tabs
+  await page.getByRole('tab', { name: /Pipeline/i }).click();
+  await expect(page.getByText('Example pipelines:')).toBeVisible();
+  await page.getByRole('tab', { name: /Matrix mode/i }).click();
+  await expect(page.getByText('Matrix mode (up to 16 × 16)')).toBeVisible();
+
+  // Verify Practice page quiz and worked solution toggle
+  await page.getByRole('link', { name: 'Practice', exact: true }).click();
+  await expect(page.getByRole('heading', { name: /Practice & exam numericals/i })).toBeVisible();
+  await page.getByRole('button', { name: 'Show worked solution' }).first().click();
+  await expect(page.getByText('Final answer:').first()).toBeVisible();
+
+  // Theory page renders Unit 2 & Unit 3 MDX + KaTeX + Try in Lab button
+  await page.getByRole('link', { name: 'Theory', exact: true }).click();
+  await page.getByRole('link', { name: /Comparison: Ideal vs Butterworth vs Gaussian/i }).click();
+  await expect(page.getByRole('heading', { name: /Comparison: Ideal vs Butterworth vs Gaussian/i })).toBeVisible();
+  await expect(page.locator('.katex').first()).toBeVisible();
+  await page.getByRole('link', { name: 'Theory', exact: true }).click();
+  await page.getByRole('link', { name: 'Spatial smoothing filters' }).click();
+  await expect(page.getByRole('heading', { name: /Spatial smoothing filters/i })).toBeVisible();
+  await expect(page.locator('.katex').first()).toBeVisible();
+  await page.getByRole('link', { name: /Try Gaussian smoothing in the lab/i }).click();
+  await expect(page).toHaveURL(/method=gaussian-filter/);
+
+  // About page lists sample licences
+  await page.getByRole('link', { name: 'About', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Sample image sources and licences' })).toBeVisible();
 });

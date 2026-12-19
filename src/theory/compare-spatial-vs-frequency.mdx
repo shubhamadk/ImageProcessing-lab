@@ -1,0 +1,38 @@
+# Comparison: Spatial Filtering vs Frequency-Domain Filtering
+
+## 1. The idea in plain words
+
+Convolution in the spatial domain and multiplication in the Fourier domain are mathematically equivalent via the **Convolution Theorem**:
+
+$$f(x, y) * h(x, y) \iff F(u, v)\, H(u, v)$$
+
+Both modify image frequencies—spatial kernels directly combine nearby pixels, while frequency filters act globally on harmonic components.
+
+## 2. An intuitive picture
+
+<KernelSlideFigure />
+
+A tiny $3 \times 3$ box or Sobel mask only touches $9$ neighbours per pixel. Filtering globally across frequencies mixes all pixels via the padded 2-D FFT.
+
+## 3. Complexity and practical comparison
+
+| Aspect | Spatial kernel ($k \times k$) | Frequency filter ($P \times Q$ FFT) |
+| :--- | :--- | :--- |
+| Cost on $M \times N$ image | $O(M N k^2)$ | $O(P Q \log(PQ))$ independent of $k$ |
+| Best for small kernels ($3\times 3$–$7\times 7$) | Much faster, cache-friendly | Slower due to $2M \times 2N$ padding + 2 FFTs |
+| Best for large blurs / global notches | Prohibitive $k^2$ cost | Fast and trivial to shape radially |
+| Non-linear rank operations | Supported (median, min, max, alpha-trimmed) | Cannot be expressed as $F \cdot H$ |
+| Border mechanism | Reflect / zero / replicate per sample | Implicit circular wraparound unless zero-padded |
+
+## 4. Worked arithmetic check
+
+For a $512 \times 512$ image:
+
+- A spatial $3 \times 3$ box filter performs $9$ multiply-adds per pixel ($2.36 \times 10^6$ ops total), easily beating a $1024 \times 1024$ complex FFT.
+- A $45 \times 45$ motion-blur kernel would require $2025$ spatial ops per pixel ($5.3 \times 10^8$ ops), where the FFT route becomes dramatically faster and cleaner.
+
+## 5. Key takeaway
+
+Use **spatial filters** for small linear masks and all order-statistic / morphological operations. Use the **frequency domain** to inspect periodic interference spectra, apply large-radius kernels, shape exact radial cutoffs, and perform Wiener deconvolution.
+
+<TryInLab unit={3} methodId="freq-laplacian" label="Compare Frequency Laplacian in the lab" />

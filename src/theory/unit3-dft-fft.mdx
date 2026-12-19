@@ -1,0 +1,61 @@
+# 2-D DFT and Fast Fourier Transform (FFT)
+
+## 1. The idea in plain words
+
+Any image can be rebuilt by adding together horizontal and vertical sine and cosine waves of different spatial frequencies, amplitudes, and shifts (phases). Low frequencies capture slow shading and broad shapes; high frequencies capture crisp edges, fine texture, and random noise. The Fast Fourier Transform (FFT) computes this decomposition in $O(MN \log(MN))$ steps instead of $O(M^2 N^2)$.
+
+## 2. An intuitive picture
+
+<FrequencyResponseFigure />
+
+Zero-frequency energy (the average brightness of the whole image) sits at the origin. Multiplying every spatial pixel by $(-1)^{x+y}$ shifts that DC spike to the exact center $(P/2, Q/2)$ so low frequencies radiate cleanly outward in all directions.
+
+## 3. Definition and formula
+
+For an $M \times N$ padded grid with centering factor $(-1)^{x+y}$:
+
+$$F(u, v) = \sum_{x=0}^{M-1} \sum_{y=0}^{N-1} (-1)^{x+y} f(x, y)\, e^{-j 2\pi \left(\frac{ux}{M} + \frac{vy}{N}\right)}$$
+
+The spectrum separates into magnitude $|F(u, v)| = \sqrt{\operatorname{Re}^2 + \operatorname{Im}^2}$ and phase $\phi(u, v) = \operatorname{atan2}(\operatorname{Im}, \operatorname{Re})$. Because dynamic range spans orders of magnitude, magnitudes are displayed on a log scale:
+
+$$D(u, v) = c \log\bigl(1 + |F(u, v)|\bigr)$$
+
+- $f(x, y)$: spatial pixel intensity at row $y$, column $x$.
+- $F(u, v)$: complex Fourier coefficient at horizontal frequency $u$ and vertical frequency $v$.
+- $|F(0, 0)|$: DC term equal to $MN$ times the average intensity of the image.
+
+## 4. A small worked example
+
+Take a constant $2 \times 2$ block $f = \begin{bmatrix} 10 & 10 \\ 10 & 10 \end{bmatrix}$ without centering:
+
+- $F(0, 0) = 10 + 10 + 10 + 10 = 40$ (4 times the mean intensity $10$).
+- $F(0, 1) = (10 + 10)e^0 + (10 + 10)e^{-j\pi} = 20 - 20 = 0$.
+- $F(1, 0) = 0$ and $F(1, 1) = 0$.
+
+All energy sits strictly at DC because there is no spatial variation anywhere in the block.
+
+## 5. Effect on noise, detail and edges
+
+- **Noise:** Broadband white noise spreads uniformly across high-frequency corners; periodic sinusoidal interference produces isolated bright star pairs symmetric across the origin.
+- **Detail and edges:** Phase $\phi(u, v)$ determines *where* edges and features live in space; reconstructing from phase alone preserves recognizable shapes, whereas magnitude alone scrambles structure.
+
+## 6. When to use it, and common mistakes
+
+- **Use it when:** Diagnosing repeating stripes or patterns, or implementing large-kernel convolution via pointwise spectral multiplication.
+- **Common mistakes:**
+  1. Viewing $|F|$ without `log(1 + |F|)` makes only a single white dot visible at the center.
+  2. Performing frequency multiplication without zero-padding to at least $2M \times 2N$ (next power of 2) causes opposite borders to wrap around into each other.
+
+## 7. Python code
+
+```python
+import numpy as np
+
+pad_h = 1 << (img.shape[0] - 1).bit_length()
+pad_w = 1 << (img.shape[1] - 1).bit_length()
+F = np.fft.fftshift(np.fft.fft2(img, s=(pad_h, pad_w)))
+log_mag = np.log1p(np.abs(F))
+phase = np.angle(F)
+```
+
+<TryInLab unit={3} methodId="fft-spectrum" label="Try 2-D FFT spectrum in the lab" />

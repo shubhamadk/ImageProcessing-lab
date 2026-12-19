@@ -1,0 +1,64 @@
+# Spatial smoothing filters (mean, weighted mean, Gaussian)
+
+## The idea in plain words
+
+Linear spatial smoothing replaces each pixel with a weighted average of its neighbourhood. Averaging cancels out random positive and negative noise fluctuations around the true local intensity, at the cost of blurring sharp edges and fine detail.
+
+## Intuitive picture
+
+<KernelSlideFigure />
+
+## Definition and formulas
+
+For an odd-sized $(2a + 1) \times (2b + 1)$ mask $w(s, t)$ with sum $Z = \sum_{s,t} w(s, t)$, **spatial correlation** computes:
+
+$$g(x, y) = \frac{1}{Z} \sum_{s=-a}^{a} \sum_{t=-b}^{b} w(s, t)\, f(x + s, y + t)$$
+
+(**Convolution** rotates the kernel by $180^\circ$ before multiplying; for symmetric smoothing masks, correlation and convolution give identical values.)
+
+- **Mean (box) $3 \times 3$:** $w_{ij} = 1$, $Z = 9$.
+- **Weighted average $3 \times 3$:**
+
+$$w = \frac{1}{16} \begin{bmatrix} 1 & 2 & 1 \\ 2 & 4 & 2 \\ 1 & 2 & 1 \end{bmatrix}$$
+
+- **2-D Gaussian mask:** $w(s, t) = \exp\!\left(-\frac{s^2 + t^2}{2\sigma^2}\right)$, normalized by $Z = \sum_{s,t} w(s, t)$.
+
+Symbol meanings: $f(x, y)$ is the input image, $w(s, t)$ is the mask weight at offset $(s, t)$, $\sigma$ controls the Gaussian bell width, and $Z$ ensures constant regions keep their exact brightness.
+
+## Worked example by hand
+
+Apply a $3 \times 3$ weighted average ($Z = 16$) at pixel $(1, 1)$ of this $3 \times 3$ patch:
+
+$$P = \begin{bmatrix} 20 & 40 & 20 \\ 40 & 100 & 40 \\ 20 & 40 & 20 \end{bmatrix}$$
+
+Multiply elementwise by $\begin{bmatrix} 1 & 2 & 1 \\ 2 & 4 & 2 \\ 1 & 2 & 1 \end{bmatrix}$:
+
+- Corners: $4 \times (1 \times 20) = 80$
+- Edge midpoints: $4 \times (2 \times 40) = 320$
+- Centre: $4 \times 100 = 400$
+- Total $= 80 + 320 + 400 = 800 \implies g(1, 1) = 800 / 16 = \mathbf{50}$.
+
+(With an unweighted $3 \times 3$ box filter, the sum is $340$, giving $340 / 9 = 37.78 \rightarrow \mathbf{38}$, pulling the bright centre down much more strongly.)
+
+## Effect on noise, detail, and edges
+
+- **Noise:** Reduces zero-mean Gaussian and uniform noise variance as window area grows; smears isolated salt-and-pepper spikes into blurry blobs rather than removing them.
+- **Detail:** Attenuates fine textures and thin 1-pixel lines.
+- **Edges:** Blurs sharp step edges; Gaussian and weighted mean blur more evenly across orientations than box filters.
+
+## When to use it, and common mistakes
+
+- Use **Gaussian smoothing** for additive Gaussian noise or pre-blurring before edge detection.
+- **Common mistake:** Using a box or Gaussian filter on salt-and-pepper noise—averaging spreads each extreme 0 or 255 spike onto every surrounding pixel. Use a median filter instead.
+- **Common mistake:** Forgetting border handling; zero-padding creates a dark border frame around bright images.
+
+## Python code
+
+```python
+import cv2, numpy as np
+
+kernel = np.array([[1, 2, 1], [2, 4, 2], [1, 2, 1]], dtype=np.float64) / 16.0
+out = np.clip(np.round(cv2.filter2D(img.astype(np.float64), -1, kernel, borderType=cv2.BORDER_REFLECT_101)), 0, 255).astype(np.uint8)
+```
+
+<TryInLab unit={2} methodId="gaussian-filter" label="Try Gaussian smoothing in the lab" params={{ size: '5', sigma: 1.2 }} />

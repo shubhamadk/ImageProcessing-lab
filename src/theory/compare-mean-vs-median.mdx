@@ -1,0 +1,23 @@
+# Comparison: Mean filter vs Median filter
+
+Both the **mean (box) filter** and the **median filter** replace each pixel with a summary of its $m \times m$ neighbourhood, yet they behave very differently on noise and edges because one is linear and the other is non-linear.
+
+## Side-by-side summary
+
+| Property | Mean (box) filter | Median filter |
+| --- | --- | --- |
+| Mathematical operation | Weighted sum $\frac{1}{m^2}\sum f(s, t)$ (linear) | Middle element of sorted values (non-linear) |
+| Gaussian / uniform noise | **Better** (lower MSE/higher PSNR) | Good, but leaves slightly mottled patches |
+| Salt-and-pepper noise | **Poor** (smears 0/255 spikes into halos) | **Excellent** (rejects isolated spikes cleanly) |
+| Step edges | Blurs edges across $m$ pixels | Keeps sharp step edges crisp |
+| Thin 1-px lines / corners | Blurs and dims them | Erases isolated thin strokes if $< m^2/2$ pixels |
+| Output intensities | Introduces new fractional averages | Always picks an existing intensity from the window |
+
+## Quick decision rule
+
+- If the image shows **random grain** spread evenly over every pixel (Gaussian or uniform noise), start with a **Gaussian** or **mean** filter.
+- If the image shows **isolated black and white specks** (salt-and-pepper impulse noise) or if **keeping step edges sharp** matters most, use a **median** filter.
+
+Test both directly on the same noisy image inside the **Noise playground** tab of the Lab!
+
+<TryInLab unit={2} methodId="median-filter" label="Compare median in the lab" params={{ size: '3' }} />

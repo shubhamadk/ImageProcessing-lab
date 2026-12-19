@@ -1,0 +1,31 @@
+# Comparison: Ideal vs Butterworth vs Gaussian Frequency Filters
+
+## 1. The idea in plain words
+
+All three frequency filters attenuate frequencies farther from the DC center (low-pass) or closer to it (high-pass), differing only in how abruptly they transition at cutoff $D_0$. That transition steepness controls a fundamental trade-off: **spectral selectivity vs spatial ringing**.
+
+## 2. An intuitive picture
+
+<FrequencyResponseFigure />
+
+## 3. Side-by-side properties
+
+| Property | Ideal ($D \le D_0$) | Butterworth (order $n$) | Gaussian |
+| :--- | :--- | :--- | :--- |
+| Formula (LPF) | $1$ if $D \le D_0$, else $0$ | $\dfrac{1}{1 + (D/D_0)^{2n}}$ | $e^{-D^2 / (2 D_0^2)}$ |
+| Gain at $D = D_0$ | Jumps $1 \to 0$ | $0.50$ (always $-3\text{ dB}$) | $e^{-0.5} \approx 0.607$ |
+| Spatial impulse response | Sinc oscillations (wide) | Damped ripples for $n \ge 2$ | Pure positive Gaussian |
+| Ringing artifacts | Severe | None at $n=1$; rises with $n$ | Strictly zero |
+
+## 4. Worked cutoff check ($D_0 = 25$, testing $D = 25$ and $D = 50$)
+
+- At $D = 25$: Butterworth gives $0.50$ regardless of order $n$; Gaussian retains $60.7\%$.
+- At $D = 50$: Ideal transmits $0\%$; Butterworth $n = 2$ transmits $\frac{1}{1 + 2^4} = 5.9\%$; Gaussian transmits $e^{-4/2} = e^{-2} \approx 13.5\%$.
+
+## 5. Practical rule of thumb
+
+- Choose **Gaussian** whenever clean edges without halos matter most (smoothing, unsharp masking, anti-aliasing).
+- Choose **Butterworth ($n = 2$)** when you need steeper cutoff attenuation than Gaussian with minimal ringing.
+- Reserve **Ideal** strictly to study the Gibbs phenomenon or cleanly carve narrow isolated spikes when spatial ringing across the scene is acceptable.
+
+<TryInLab unit={3} methodId="gaussian-lowpass" label="Compare frequency filters in Unit 3 gallery" />

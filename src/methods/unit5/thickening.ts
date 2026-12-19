@@ -1,28 +1,67 @@
-import { fromBinary, thicken, toBinary } from '../../core/morphology';
-import type { MethodMeta, RunFn } from '../types';
+import { runSingleChannelOp } from '../../core/unit2/intensity.ts';
+import { binary01ToFloat255, morphologicalThickening } from '../../core/unit5/morphology.ts';
+import type { MethodDefinition } from '../types.ts';
+import { BINARY_THRESHOLD_PARAMS, resolveBinaryInput } from './helpers.ts';
 
-export const meta: MethodMeta = {
-  id: 'thickening',
+export const thickeningMethod: MethodDefinition = {
+  id: 'morph-thickening',
   name: 'Thickening',
-  summary: 'Grows objects by thinning the background, without merging them.',
   unit: 5,
-  family: 'shape-operations',
-  input: 'binary',
-  params: [{ key: 'passes', label: 'Passes (at most)', explain: 'One pass applies all eight templates once to the background. Fewer passes stop sooner, leaving thinner growth. With many passes objects grow until they meet.', kind: 'int', min: 1, max: 200, step: 1, default: 3 }],
-  formula: 'A \\odot B = A \\cup (A \\circledast B) = \\left( A^c \\otimes B \\right)^c',
-  symbols: ['A: the object; Aᶜ: the background', 'B: the same eight templates as thinning', 'Thickening the object is thinning the background'],
-  effects: {
-    noise: 'Small dark holes close; specks grow slightly.',
-    detail: 'Objects swell and gaps between them narrow.',
-    edges: 'Outlines move outwards, keeping a gap between neighbouring objects.',
-  },
-  whenToUse: 'Use it to enlarge objects slightly while keeping them apart, which a plain dilation would not do.',
-  sideEffects: 'With many passes the background shrinks to thin lines that separate the objects (the skeleton of the background).',
-  python: 'from skimage.morphology import thin\nout = ~thin(~A)',
-  theoryId: 'unit5/thinning-thickening',
-};
+  family: 'morphology',
+  inputType: 'binary',
+  parameters: [
+    ...BINARY_THRESHOLD_PARAMS,
+    {
+      kind: 'number',
+      key: 'maxIterations',
+      label: 'Iterations',
+      default: 4,
+      min: 1,
+      max: 20,
+      step: 1,
+      description: 'Number of dual-thinning passes expanding foreground regions without merging separate components.',
+    },
+  ],
+  process: (input, width, height, channels, params, context) => {
+    const maxIt = Number(params.maxIterations ?? 4);
+    let iters = 0;
+    let binLabel = '';
 
-export const run: RunFn = (input, width, height, params) => {
-  const r = thicken(toBinary(input), width, height, Number(params.passes));
-  return { image: fromBinary(r.image), width, height, display: 'clip', kind: 'binary', extras: { note: `${r.passes} pass${r.passes === 1 ? '' : 'es'} changed the image.` } };
+    const res = runSingleChannelOp(input, width, height, channels, context.colorMode, false, (plane) => {
+      const { binary, modeLabel } = resolveBinaryInput(plane, params);
+      binLabel = modeLabel;
+      const out = morphologicalThickening(binary, width, height, maxIt);
+      iters = out.iterations;
+      return binary01ToFloat255(out.output);
+    });
+
+    return {
+      output: res.output,
+      width,
+      height,
+      channels: 1,
+      raw: res.raw,
+      displayScaling: 'clip',
+      metadata: {
+        Binarization: binLabel,
+        'Iterations run': iters,
+      },
+    };
+  },
+  formula: {
+    latex: 'A \\odot B = A \\cup (A \\circledast B) = \\bigl(A^c \\otimes B\\bigr)^c',
+    symbols: [
+      { symbol: 'A^c \\otimes B', meaning: 'Dual thinning applied to the binary background complement' },
+    ],
+  },
+  effects: {
+    summary: 'Grows foreground regions symmetrically by thinning the background, keeping separate objects disconnected.',
+    noise: 'Expands tiny foreground specks into larger patches without touching neighbors.',
+    detail: 'Thickens strokes while preserving background separating channels.',
+    edges: 'Expands boundaries outward evenly.',
+  },
+  whenToUse: 'Computing morphological Voronoi/SKIZ regions or thickening thin marks without merging adjacent shapes.',
+  sideEffects: 'Can produce spiky corners if run for many iterations.',
+  pythonEquivalent: `thk = 255 - thin(255 - binary, iterations=k)`,
+  theoryId: 'unit5-advanced-morphology',
 };

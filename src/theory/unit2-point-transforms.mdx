@@ -1,0 +1,74 @@
+# Point intensity transformations
+
+## The idea in plain words
+
+A point operation replaces every pixel's brightness using only that pixel's own value, without looking at its neighbours. Because each input level maps to one output level, you can think of a point transform as a lookup curve that stretches, compresses, inverts, or slices an image's tonal scale.
+
+## Intuitive picture
+
+<PointCurvesFigure />
+
+## Definition and formulas
+
+Let $r \in [0, L - 1]$ be the input intensity ($L = 256$ for an 8-bit image) and $s$ be the output intensity.
+
+- **Digital negative:**
+
+$$s = (L - 1) - r$$
+
+- **Logarithmic and inverse-log transforms:**
+
+$$s = c \cdot \ln(1 + r), \qquad s = (L - 1) \cdot \frac{b^{r / (L - 1)} - 1}{b - 1}$$
+
+- **Power-law (gamma) transform:**
+
+$$s = (L - 1) \cdot \left(\frac{r}{L - 1}\right)^{\gamma}$$
+
+- **Piecewise-linear contrast stretching** through control points $(r_1, s_1)$ and $(r_2, s_2)$:
+
+$$s = \begin{cases} \frac{s_1}{r_1} r & r < r_1 \\ \frac{s_2 - s_1}{r_2 - r_1}(r - r_1) + s_1 & r_1 \le r \le r_2 \\ \frac{L - 1 - s_2}{L - 1 - r_2}(r - r_2) + s_2 & r > r_2 \end{cases}$$
+
+- **Thresholding & intensity slicing:** thresholding maps $r < T$ to $0$ and $r \ge T$ to $L - 1$; slicing highlights a band $[A, B]$ while optionally keeping background levels unchanged.
+- **Bit-plane slicing:** bit $k \in \{0, \dots, 7\}$ is extracted by $b_k = \left(\lfloor r / 2^k \rfloor \bmod 2\right) \cdot 255$.
+
+Symbol meanings: $r$ is input gray level, $s$ is output gray level, $L = 256$ is the number of discrete gray levels, $c$ scales log output to $[0, 255]$, $b > 1$ is the exponential base, $\gamma > 0$ shapes the power curve, and $T$ is the threshold.
+
+## Worked example by hand
+
+Suppose an 8-bit patch has intensities $r = [15, 90, 170]$ and we apply:
+
+1. **Gamma transform with $\gamma = 0.5$** (square-root brightening):
+   - $r = 15$: $255 \times (15 / 255)^{0.5} = 255 \times 0.2425 = 61.8 \rightarrow \mathbf{62}$
+   - $r = 90$: $255 \times (90 / 255)^{0.5} = 255 \times 0.5941 = 151.5 \rightarrow \mathbf{152}$
+   - $r = 170$: $255 \times (170 / 255)^{0.5} = 255 \times 0.8165 = 208.2 \rightarrow \mathbf{208}$
+2. **Contrast stretch from $(r_1, s_1) = (60, 0)$ to $(r_2, s_2) = (210, 255)$**:
+   - Slope in the middle segment: $255 / (210 - 60) = 255 / 150 = 1.7$.
+   - $r = 15 < 60 \rightarrow \mathbf{0}$ (clipped to $s_1 = 0$).
+   - $r = 90 \rightarrow 1.7 \times (90 - 60) = \mathbf{51}$.
+   - $r = 170 \rightarrow 1.7 \times (170 - 60) = \mathbf{187}$.
+3. **Bit planes of $r = 90$**: $90_{10} = 01011010_2$, so bit 7 is `0`, bit 6 is `1`, bit 5 is `0`, bit 4 is `1`, bit 3 is `1`, bit 2 is `0`, bit 1 is `1`, bit 0 is `0`.
+
+## Effect on noise, detail, and edges
+
+- **Noise:** Curves with slope $> 1$ (such as $\gamma < 1$ in shadows or steep contrast stretching) amplify existing noise in that intensity band; curves with slope $< 1$ compress noise there.
+- **Detail:** Monotonic curves preserve order between distinct levels unless rounding merges two adjacent integers. Thresholding and slicing discard gradations inside collapsed ranges.
+- **Edges:** Edge positions do not move. Contrast stretching increases step height across edges inside $[r_1, r_2]$.
+
+## When to use it, and common mistakes
+
+- Use **log** or **$\gamma < 1$** when detail is trapped in dark shadows; use **$\gamma > 1$** or **inverse log** for washed-out bright images.
+- **Common mistake:** Applying `log(r)` instead of `log(1 + r)`, which blows up to $-\infty$ when $r = 0$.
+- **Common mistake:** Computing `255 - img` on signed or clipped intermediate arrays before final rounding.
+
+## Python code
+
+```python
+import numpy as np
+
+def gamma_transform(img: np.ndarray, gamma: float) -> np.ndarray:
+    norm = img.astype(np.float64) / 255.0
+    out = 255.0 * np.power(norm, gamma)
+    return np.clip(np.round(out), 0, 255).astype(np.uint8)
+```
+
+<TryInLab unit={2} methodId="gamma-transform" label="Try gamma transform in the lab" params={{ gamma: 0.5 }} />

@@ -1,0 +1,45 @@
+# Morphological Algorithms: Boundaries, Filling, Components, Hull, Skeleton & Pruning
+
+## 1. The idea in plain words
+
+Built directly from erosion, dilation, hit-or-miss, and set operations, higher-level morphological algorithms extract closed outlines, fill enclosed holes, count separate objects, wrap concave silhouettes in a convex hull, reduce thick strokes to 1-pixel skeletons, and trim dangling endpoint spurs.
+
+## 2. An intuitive picture
+
+<MorphologyFigure />
+
+## 3. Definition and formula
+
+- **Boundary extraction:** $\beta(A) = A - (A \ominus B)$
+- **Region (hole) filling:** $X_k = (X_{k-1} \oplus B) \cap A^c$ starting from a seed inside the hole.
+- **Connected components:** $X_k = (X_{k-1} \oplus B) \cap A$ until $X_k = X_{k-1}$.
+- **Thinning:** $A \otimes B = A - (A \circledast B)$ applied sequentially across $8$ rotated Golay L-masks.
+- **Thickening:** Dual of thinning, $A \odot B = (A^c \otimes B)^c$.
+- **Skeletonization:** $S(A) = \bigcup_{k=0}^{K} \bigl[(A \ominus kB) - ((A \ominus kB) \circ B)\bigr]$.
+
+## 4. A small worked example
+
+For a solid $5 \times 5$ square of $1$s probed by a $3 \times 3$ square SE:
+
+- $A \ominus B$ leaves the interior $3 \times 3$ square ($9$ pixels).
+- $\beta(A) = A - (A \ominus B)$ leaves the outer $25 - 9 = 16$ perimeter pixels as a clean closed 1-pixel border.
+
+## 5. Effect on noise, detail and edges
+
+- **Noise:** Isolated specks spawn spurious components and tiny boundary loops; run Opening before counting components or extracting skeletons.
+- **Detail and edges:** Thinning preserves connectivity and loops while boundary roughness can leave short hairs cleaned by Pruning.
+
+## 6. When to use it, and common mistakes
+
+- **Common mistakes:** Forgetting that 4-connectivity vs 8-connectivity changes both hole filling and component counts when shapes touch diagonally.
+
+## 7. Python code
+
+```python
+import cv2
+
+boundary = binary - cv2.erode(binary, se)
+num_labels, labels = cv2.connectedComponents(binary, connectivity=8)
+```
+
+<TryInLab unit={5} methodId="morph-connected-components" label="Try connected components in the lab" />

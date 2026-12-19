@@ -1,40 +1,55 @@
 :root {
-  color-scheme: light;
   --bg: #f6f6f6;
   --surface: #ffffff;
+  --surface-subtle: #efefef;
   --text: #1f2021;
-  --muted: #5e6062;
+  --text-muted: #5e6062;
   --border: #dddedf;
   --accent: #2f5d8a;
-  --accent-contrast: #ffffff;
-  --error: #9b2c2c;
-  --image-surround: #808080;
-  --font-ui: 'IBM Plex Sans', system-ui, sans-serif;
-  --font-text: 'Source Serif 4', Georgia, serif;
-  --font-mono: 'IBM Plex Mono', ui-monospace, monospace;
-  --radius: 4px;
+  --accent-hover: #254b70;
+  --accent-text: #ffffff;
+  --accent-tint: #edf3f8;
+  --image-surround: #d8d8d8;
+  --success: #246346;
+  --success-bg: #eaf5ef;
+  --danger: #9e2a2b;
+  --danger-bg: #fbeded;
+  --notice-bg: #eef3f8;
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.045);
+  --shadow-md: 0 3px 10px rgba(0, 0, 0, 0.06);
+
+  --font-sans: 'IBM Plex Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --font-serif: 'Source Serif 4', Georgia, serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+
+  --radius-sm: 4px;
+  --radius-md: 8px;
+  --radius-lg: 10px;
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
 }
+
 :root[data-theme='dark'] {
-  color-scheme: dark;
   --bg: #161718;
   --surface: #1f2022;
+  --surface-subtle: #27282b;
   --text: #e6e6e6;
-  --muted: #a3a5a8;
+  --text-muted: #a3a5a8;
   --border: #34363a;
   --accent: #8db3d9;
-  --accent-contrast: #161718;
-  --error: #f0a0a0;
-}
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme='light']) {
-    color-scheme: dark;
-    --bg: #161718;
-    --surface: #1f2022;
-    --text: #e6e6e6;
-    --muted: #a3a5a8;
-    --border: #34363a;
-    --accent: #8db3d9;
-    --accent-contrast: #161718;
-    --error: #f0a0a0;
-  }
+  --accent-hover: #a6c5e3;
+  --accent-text: #11161c;
+  --accent-tint: #1e2833;
+  --image-surround: #2b2b2b;
+  --success: #6fc298;
+  --success-bg: #172a21;
+  --danger: #e07a7a;
+  --danger-bg: #2e1d1e;
+  --notice-bg: #1e2833;
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.25);
+  --shadow-md: 0 4px 12px rgba(0, 0, 0, 0.35);
 }

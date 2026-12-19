@@ -1,0 +1,32 @@
+# Glossary
+
+- **Alpha-trimmed mean filter:** Order-statistic filter discarding the $d/2$ lowest and $d/2$ highest pixels inside a window before averaging the rest.
+- **Band-reject / band-pass filter:** Frequency-domain filter attenuating or isolating a circular annulus around center radius $D_0$ with bandwidth $W$; used for periodic noise.
+- **Bit-plane slicing:** Splitting an 8-bit image into eight binary images corresponding to bit positions $0$ (least significant bit) through $7$ (most significant bit).
+- **Border handling (`reflect101`):** Rule for reading pixels outside $[0, W-1] \times [0, H-1]$. `reflect101` mirrors across the border pixel without duplicating it (OpenCV `BORDER_REFLECT_101`).
+- **Butterworth filter:** Smooth frequency-domain filter $H(u,v)$ with transition steepness controlled by order $n$, hitting gain $0.5$ at $D_0$.
+- **Clipping:** Restricting final floating-point intensities to the valid display range $[0, 255]$.
+- **Compression ratio ($CR$) & redundancy ($R_D$):** $CR = n_1 / n_2$ comparing original bits $n_1$ to compressed bits $n_2$; relative redundancy is $R_D = 1 - 1/CR$.
+- **Contraharmonic mean filter:** Restoration filter $\sum g^{Q+1} / \sum g^Q$; positive $Q$ suppresses pepper noise while negative $Q$ suppresses salt noise.
+- **Contrast stretching:** Piecewise-linear mapping that expands a narrow input intensity interval $[r_1, r_2]$ into a wider output interval $[s_1, s_2]$.
+- **Convolution vs correlation:** Correlation multiplies kernel $w(s, t)$ directly with $f(x + s, y + t)$; convolution rotates $w$ by $180^\circ$ first. They match when $w$ is symmetric.
+- **Cumulative Distribution Function (CDF):** Running sum of the normalized histogram, $C(k) = \sum_{j=0}^{k} p(r_j)$, reaching $1$ at $k = L - 1$.
+- **DCT (Discrete Cosine Transform):** Real-valued orthonormal cosine transform widely used for energy compaction and JPEG coding.
+- **Degradation model:** Linear spatial blur $h(x, y)$ followed by additive sensor noise $\eta(x, y)$: $g = h * f + \eta$.
+- **DFT / FFT (Discrete / Fast Fourier Transform):** Decomposition into complex exponential harmonics; centered by spatial pre-multiplication $(-1)^{x+y}$ and zero-padded to power-of-2 sizes ($2M \times 2N$ for wraparound-free linear filtering).
+- **Gradient:** Vector $[\partial f / \partial x,\, \partial f / \partial y]^T$ pointing in the direction of steepest intensity increase; approximated by Roberts, Prewitt, and Sobel masks.
+- **Haar & Walsh–Hadamard transforms:** Orthonormal real transforms built from dyadic average/difference pairs (Haar) or $\pm 1$ square waves (Hadamard).
+- **High-boost filter:** Sharpening filter $g = A f - \bar{f}$ that retains a fraction $(A - 1)$ of the original image plus high-pass detail.
+- **Histogram equalization:** Automatic contrast enhancement mapping $r_k$ via $s_k = \operatorname{round}((L - 1)\,\text{CDF}(r_k))$.
+- **Histogram specification (matching):** Mapping intensities so the output image's CDF approximates a chosen target PDF rather than a uniform one.
+- **Huffman coding:** Optimal instantaneous prefix-free variable-length coding reaching or approaching Shannon entropy $H$.
+- **IGS (Improved Gray Scale) coding:** 4-bit psychovisual quantization that breaks false contours by carrying residual quantization error forward.
+- **Inverse & Wiener filters:** Frequency deconvolution methods dividing by the blur PSF $H(u,v)$; Wiener regularizes with noise-to-signal constant $K$ to prevent noise blow-up.
+- **Laplacian:** Isotropic second-derivative operator $\nabla^2 f = \partial^2 f / \partial x^2 + \partial^2 f / \partial y^2$ whose kernels sum to zero; in Fourier space $H(u,v) = -4\pi^2 D^2(u,v)$.
+- **Median filter:** Non-linear order-statistic filter replacing the centre pixel with the middle value of the sorted neighbourhood.
+- **MSE / PSNR / SSIM:** Full-reference image quality metrics comparing a processed image against a clean reference (mean squared error, peak signal-to-noise ratio in dB, and structural similarity index).
+- **Point operation:** Transform $s = T(r)$ where each output pixel depends only on the single input pixel at the same coordinate.
+- **Ringing (Gibbs phenomenon):** Concentric ripples around sharp edges caused by abrupt frequency cutoffs such as Ideal LPF/HPF.
+- **Run-Length Encoding (RLE):** Lossless scanline compression replacing consecutive runs of identical intensity with `(count, value)` pairs.
+- **Shannon entropy ($H$):** Minimum average bits/pixel required to encode source symbols losslessly, $H = -\sum p(r_k)\log_2 p(r_k)$.
+- **Unsharp masking:** Sharpening by adding a weighted detail mask $k(f - \bar{f})$ back to the original image.

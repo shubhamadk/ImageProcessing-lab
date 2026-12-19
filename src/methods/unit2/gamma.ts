@@ -1,78 +1,55 @@
-import { fmt } from '../../core/trace';
-import { at, peakOf, pointTrace } from '../shared';
-import type { MethodMeta, RunFn, TraceFn } from '../types';
+import { gammaTransform, runSingleChannelOp } from '../../core/unit2/intensity.ts';
+import type { MethodDefinition } from '../types.ts';
 
-export const meta: MethodMeta = {
-  id: 'gamma',
-  name: 'Gamma (power law)',
-  summary: 'Reshapes brightness; gamma below 1 lifts shadows, above 1 deepens them.',
+export const gammaMethod: MethodDefinition = {
+  id: 'gamma-transform',
+  name: 'Power-law (gamma) transform',
   unit: 2,
-  family: 'point-operations',
-  input: 'gray',
-  operation: 'point',
-  params: [
+  family: 'intensity-transforms',
+  inputType: 'grayscale',
+  supportsColorLuminance: true,
+  parameters: [
     {
+      kind: 'number',
       key: 'gamma',
-      label: 'Gamma (γ)',
-      explain: 'Below 1 brightens dark areas. Above 1 darkens the image and spreads out the bright values.',
-      kind: 'number',
+      label: 'Gamma',
       min: 0.1,
-      max: 5,
-      step: 0.05,
+      max: 5.0,
+      step: 0.1,
       default: 0.5,
-    },
-    {
-      key: 'c',
-      label: 'Scale (c)',
-      explain: 'Multiplies the result. Values above 1 push bright pixels past white, where they are clipped.',
-      kind: 'number',
-      min: 0.1,
-      max: 2,
-      step: 0.05,
-      default: 1,
+      description: 'Values < 1 brighten dark regions; values > 1 darken and expand bright regions.',
     },
   ],
-  formula: 's = (L - 1) \\cdot c \\cdot \\left(\\frac{r}{L - 1}\\right)^{\\gamma}',
-  symbols: [
-    'r: input gray level, from 0 to L − 1',
-    's: output gray level',
-    'L: number of gray levels (256 for 8-bit images)',
-    'γ: gamma, the exponent',
-    'c: scale constant',
-  ],
-  effects: {
-    noise: 'Noise in the stretched range becomes more visible; in the compressed range it fades.',
-    detail: 'Gamma below 1 reveals shadow detail. Gamma above 1 reveals detail in bright areas.',
-    edges: 'Edge contrast grows where the curve is steep and shrinks where it is flat.',
+  process: (input, width, height, channels, params, context) => {
+    const gamma = Number(params.gamma ?? 0.5);
+    const res = runSingleChannelOp(input, width, height, channels, context.colorMode, true, (plane) =>
+      gammaTransform(plane, gamma),
+    );
+    return {
+      output: res.output,
+      width,
+      height,
+      channels: res.outChannels,
+      raw: res.raw,
+      displayScaling: 'clip',
+    };
   },
-  whenToUse: 'Use it to fix an image that is too dark or too washed out without changing black and white.',
-  sideEffects: 'Pixels that were already clipped stay clipped, and a strong gamma can make flat areas look noisy.',
-  python: 's = np.clip(255 * c * (img / 255.0) ** gamma, 0, 255).astype(np.uint8)',
-  theoryId: 'unit2/gamma',
-};
-
-export const run: RunFn = (input, width, height, params, ctx) => {
-  const gamma = Number(params.gamma);
-  const c = Number(params.c);
-  const peak = peakOf(ctx);
-  const out = new Float32Array(input.length);
-  for (let i = 0; i < input.length; i++) {
-    const r = Math.min(peak, Math.max(0, input[i])) / peak;
-    out[i] = peak * c * Math.pow(r, gamma);
-  }
-  return { image: out, width, height, display: 'clip', kind: 'gray' };
-};
-
-export const trace: TraceFn = (input, w, _h, x, y, params, ctx) => {
-  const r = at(input, w, x, y);
-  const peak = peakOf(ctx);
-  const gamma = Number(params.gamma);
-  const c = Number(params.c);
-  const norm = r / peak;
-  const raw = peak * c * Math.pow(norm, gamma);
-  return pointTrace(x, y, r, [
-    `Normalise: r / (L − 1) = ${r} / ${peak} = ${fmt(norm)}`,
-    `Raise to γ = ${fmt(gamma)}: ${fmt(norm)}^${fmt(gamma)} = ${fmt(Math.pow(norm, gamma))}`,
-    `s = (L − 1) · c · that = ${peak} × ${fmt(c)} × ${fmt(Math.pow(norm, gamma))} = ${fmt(raw)}`,
-  ], raw, peak);
+  formula: {
+    latex: 's = (L - 1) \\cdot \\left(\\frac{r}{L - 1}\\right)^{\\gamma}',
+    symbols: [
+      { symbol: 'r', meaning: 'Input intensity' },
+      { symbol: '\\gamma', meaning: 'Exponent controlling curve shape' },
+      { symbol: 's', meaning: 'Output intensity' },
+    ],
+  },
+  effects: {
+    summary: 'Adjustable tonal curve: gamma < 1 brightens shadows, gamma > 1 deepens highlights.',
+    noise: 'Amplifies shadow noise when gamma < 1; amplifies highlight noise when gamma > 1.',
+    detail: 'Reveals shadow detail for gamma < 1 or bright detail for gamma > 1.',
+    edges: 'Preserves edge positions while shifting contrast across tonal bands.',
+  },
+  whenToUse: 'Display calibration or tuning brightness when an image is systematically too dark or too washed out.',
+  sideEffects: 'Extreme gamma values compress half of the tonal scale into a narrow band.',
+  pythonEquivalent: `out = np.clip(255.0 * np.power(img / 255.0, gamma), 0, 255).astype(np.uint8)`,
+  theoryId: 'unit2-point-transforms',
 };

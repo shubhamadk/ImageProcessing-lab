@@ -1,0 +1,46 @@
+# Thresholding & Region-Based Segmentation
+
+## 1. The idea in plain words
+
+Similarity-based segmentation groups pixels that share comparable brightness or local properties. Global methods pick one threshold $T$ for the whole image (iteratively or via **Otsu's** variance maximization). **Adaptive thresholding** adapts $T$ per pixel to defeat uneven lighting, **region growing** expands outward from a seed pixel, and **split-and-merge** partitions the image recursively using a quadtree.
+
+## 2. An intuitive picture
+
+<PointCurvesFigure />
+
+## 3. Definition and formula
+
+- **Iterative global threshold:** $T_{k+1} = \frac{1}{2}(\mu_1 + \mu_2)$ until $|T_{k+1} - T_k| < \Delta T$.
+- **Otsu's between-class variance:**
+
+$$\sigma_B^2(t) = \omega_0(t)\,\omega_1(t)\,\bigl[\mu_0(t) - \mu_1(t)\bigr]^2$$
+
+- **Adaptive mean threshold:** $f(x, y) > \bar{f}_W(x, y) - C$.
+- **Region uniformity predicate (split-and-merge):** $P(R_i) = \text{TRUE} \iff \sigma(R_i) \le \sigma_{\text{max}}$.
+
+## 4. A small worked example
+
+Suppose half of an image has intensity $40$ ($\omega_0 = 0.5, \mu_0 = 40$) and half has intensity $200$ ($\omega_1 = 0.5, \mu_1 = 200$):
+
+- Any threshold $t \in [40, 199]$ gives $\sigma_B^2 = 0.5 \times 0.5 \times (40 - 200)^2 = 6400$.
+- The iterative method converges in 1 step to $T = 0.5(40 + 200) = 120$.
+
+## 5. Effect on noise, detail and edges
+
+- **Noise:** Random grain broadens histogram peaks, lowering Otsu separability $\eta$; slight smoothing before thresholding sharpens valleys.
+- **Detail and edges:** Adaptive thresholding preserves text under harsh shadows where every global threshold fails.
+
+## 6. When to use it, and common mistakes
+
+- **Common mistakes:** Using Otsu on a strongly shadowed document page—switch to **Adaptive local thresholding** instead.
+
+## 7. Python code
+
+```python
+import cv2
+
+T, otsu = cv2.threshold(img, 0, 255, cv2.THRESH_BINARY + cv2.THRESH_OTSU)
+adaptive = cv2.adaptiveThreshold(img, 255, cv2.ADAPTIVE_THRESH_MEAN_C, cv2.THRESH_BINARY, 21, 8)
+```
+
+<TryInLab unit={6} methodId="seg-otsu" label="Try Otsu thresholding in the lab" />

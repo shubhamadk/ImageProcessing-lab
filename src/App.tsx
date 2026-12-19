@@ -1,28 +1,28 @@
-import { HashRouter, Route, Routes } from 'react-router-dom';
-import { ImageProvider } from './ui/ImageContext';
-import { Layout } from './ui/Layout';
-import Home from './pages/Home';
-import Lab from './pages/Lab';
-import { Practice } from './pages/Simple';
-import { TheoryIndex, TheoryPage } from './pages/Theory';
-import About from './pages/About';
+import { HashRouter, Navigate, Route, Routes } from 'react-router-dom';
+import { AboutPage } from './pages/AboutPage.tsx';
+import { HomePage } from './pages/HomePage.tsx';
+import { LabPage } from './pages/LabPage.tsx';
+import { PracticePage } from './pages/PracticePage.tsx';
+import { TheoryPage } from './pages/TheoryPage.tsx';
+import { LabProvider } from './state/LabContext.tsx';
+import { Layout } from './ui/Layout.tsx';
 
 export function App() {
   return (
-    <ImageProvider>
+    <LabProvider>
       <HashRouter>
-        <Routes>
-          <Route element={<Layout />}>
-            <Route index element={<Home />} />
-            <Route path="lab" element={<Lab />} />
-            <Route path="theory" element={<TheoryIndex />} />
-            <Route path="theory/*" element={<TheoryPage />} />
-            <Route path="practice" element={<Practice />} />
-            <Route path="about" element={<About />} />
-            <Route path="*" element={<Home />} />
-          </Route>
-        </Routes>
+        <Layout>
+          <Routes>
+            <Route path="/" element={<HomePage />} />
+            <Route path="/lab" element={<LabPage />} />
+            <Route path="/theory" element={<TheoryPage />} />
+            <Route path="/theory/:topicId" element={<TheoryPage />} />
+            <Route path="/practice" element={<PracticePage />} />
+            <Route path="/about" element={<AboutPage />} />
+            <Route path="*" element={<Navigate to="/" replace />} />
+          </Routes>
+        </Layout>
       </HashRouter>
-    </ImageProvider>
+    </LabProvider>
   );
 }

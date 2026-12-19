@@ -1,0 +1,47 @@
+# Discontinuity Segmentation: Points, Lines, LoG, Canny & Hough Transform
+
+## 1. The idea in plain words
+
+Discontinuity-based segmentation locates abrupt intensity jumps rather than uniform regions. Second-derivative masks spot isolated points and thin directional lines; **Laplacian of Gaussian (LoG)** smooths noise before hunting zero-crossings; **Canny** produces crisp, thin connected 1-pixel edges; and the **Hough transform** links broken collinear edge points into global straight lines.
+
+## 2. An intuitive picture
+
+<KernelSlideFigure />
+
+## 3. Definition and formula
+
+- **Point detection mask:** $w = \begin{bmatrix} -1 & -1 & -1 \\ -1 & 8 & -1 \\ -1 & -1 & -1 \end{bmatrix}$
+- **Laplacian of Gaussian (LoG):**
+
+$$\nabla^2 G(x, y) = \left(\frac{x^2 + y^2 - 2\sigma^2}{\sigma^4}\right) e^{-\frac{x^2 + y^2}{2\sigma^2}}$$
+
+- **Hough straight-line parameterization:**
+
+$$\rho = x \cos\theta + y \sin\theta$$
+
+## 4. A small worked example
+
+Evaluate the point detection mask on a uniform patch of $50$s with a single bright defect of $200$ at the center:
+
+- $R = 8(200) - 8(50) = 1600 - 400 = 1200$.
+- Any constant patch gives $R = 8(50) - 8(50) = 0$.
+
+## 5. Effect on noise, detail and edges
+
+- **Noise:** Raw point/line masks fire heavily on salt-and-pepper noise; LoG and Canny suppress noise via Gaussian pre-smoothing.
+- **Detail and edges:** Canny non-maximum suppression yields 1-pixel edges; Hough ignores gaps and noise to recover straight geometric lines.
+
+## 6. When to use it, and common mistakes
+
+- **Common mistakes:** Setting Canny $T_L$ and $T_H$ too close together removes weak connected contour segments; using unsmoothed Laplacian on grainy images triggers false zero-crossings everywhere.
+
+## 7. Python code
+
+```python
+import cv2
+
+edges = cv2.Canny(img, 40, 100)
+lines = cv2.HoughLines(edges, 1, np.pi / 180, 100)
+```
+
+<TryInLab unit={6} methodId="seg-canny" label="Try Canny edge detector in the lab" />
